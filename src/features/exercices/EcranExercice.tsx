@@ -220,7 +220,7 @@ function FicheExercice({ id }: { id: string }) {
         {b.equipement !== 'poids_du_corps' && (
           <div class="ex-champ">
             <span class="ui-surtitre">
-              Matériels à choisir en séance <Aide texte="Coche les matériels avec lesquels tu fais cet exercice (ex. curl aux haltères, à la barre ou à la poulie). En séance, tu choisis le jour même ; chaque matériel a ses propres records." libelle="Matériels à choisir en séance" />
+              Matériel à choisir en séance <Aide texte="Coche les matériels avec lesquels tu fais cet exercice (ex. curl aux haltères, à la barre ou à la poulie). En séance, tu choisis le jour même ; chaque matériel a ses propres records." libelle="Matériels à choisir en séance" />
             </span>
             <div class="ui-ligne" style={{ flexWrap: 'wrap', gap: 'var(--e-2)' }} role="group" aria-label="Matériels à choisir en séance">
               {MATERIELS_POSSIBLES.map((m) => {

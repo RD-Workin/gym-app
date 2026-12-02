@@ -500,7 +500,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
               />
             )}
             <div class="sc-attenue">
-              Dernière fois : <b class="sc-num">{avant?.length ? resumeSeries(avant) : '—'}</b>
+              Dernière fois : <b class="sc-num">{avant?.length ? resumeSeries(avant) : 'première fois'}</b>
               {avant && hauteurMax(avant) != null && <> · barre : {hauteurCourte(hauteurMax(avant)!)}</>}
             </div>
             {cible && (

@@ -43,7 +43,7 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Prop
   const lignes: Ligne[] = [];
   if (mats.length) lignes.push({ cle: 'materiel', titre: 'Matériel', options: mats.map((m) => ({ valeur: m, libelle: majuscule(LIBELLES_MATERIEL[m]) })) });
   if (prises.length) lignes.push({ cle: 'prise', titre: 'Prise', options: prises.map((p) => ({ valeur: p, libelle: majuscule(p) })) });
-  const standardExec = sontDipsAuxBarres(exercice.nom) ? 'Barres parallèles' : 'Normale';
+  const standardExec = sontDipsAuxBarres(exercice.nom) ? 'Barres parallèles' : 'Classique';
   // Plusieurs choix (curl : matériel + prise) : repliés sous la version choisie, avec la ligne « Variante » pour en créer une.
   const replier = lignes.length + (execs.length ? 1 : 0) > 1;
   if (execs.length || replier) {
@@ -71,10 +71,13 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Prop
       )}
       {!replie &&
         lignes.map((l) => (
-          <div key={l.cle} class="cv-ligne">
-            <span class="cv-titre">
-              {l.titre} {l.cle === 'execution' && <Aide mot="variante" />}
-            </span>
+          <div key={l.cle} class="cv-ligne" role={replier ? undefined : 'group'} aria-label={replier ? undefined : l.titre}>
+            {/* Une seule ligne : pas de titre (les puces se suffisent, et « + Autre » tient sur la même ligne) ; le « ? » passe en fin de ligne. */}
+            {replier && (
+              <span class="cv-titre">
+                {l.titre} {l.cle === 'execution' && <Aide mot="variante" />}
+              </span>
+            )}
             {l.options.map((o) => (
               <button key={o.valeur} type="button" class="cv-option" aria-pressed={valeurDe(l) === o.valeur} onClick={() => void choisir(l.cle, o.valeur)}>
                 {o.libelle}
@@ -101,6 +104,7 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Prop
                   </button>
                 </form>
               ))}
+            {!replier && l.cle === 'execution' && <Aide mot="variante" />}
           </div>
         ))}
     </div>
