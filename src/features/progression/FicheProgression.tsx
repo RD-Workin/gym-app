@@ -12,7 +12,7 @@ import { useRequete } from '../../core/requetes';
 import { objectifsDe } from '../objectifs/objectifs';
 import { epley, repsCible } from '../objectifs/calculs';
 import { hauteurCourte, hauteurMax, hauteurTexte } from '../../core/hauteur';
-import { nomStandard } from '../../core/variantes';
+import { nomStandard, nomVersion } from '../../core/variantes';
 import { HauteursSeries } from '../seance/HauteursSeries';
 import './progression.css';
 
@@ -44,8 +44,10 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
   const options = useMemo(() => {
     const ids = new Set(seriesEx.map((s) => s.varianteId ?? ''));
     const o: { valeur: string; libelle: string }[] = [];
-    if (ids.has('')) o.push({ valeur: '', libelle: nomStandard(d.exercices.get(exerciceId)) });
-    for (const id of ids) if (id) o.push({ valeur: id, libelle: d.variantes.get(id)?.nom ?? 'Variante' });
+    const ex = d.exercices.get(exerciceId);
+    const vs = [...d.variantes.values()].filter((v) => v.exerciceId === exerciceId);
+    if (ids.has('')) o.push({ valeur: '', libelle: nomStandard(ex, vs) });
+    for (const id of ids) if (id) { const v = d.variantes.get(id); o.push({ valeur: id, libelle: v ? nomVersion(ex, v, vs) : 'Variante' }); }
     return o;
   }, [seriesEx, d]);
   const [choixVariante, setVariante] = useState<string | undefined>();

@@ -50,7 +50,7 @@ export const LEXIQUE = {
     definition:
       'Pour un exercice au poids du corps (tractions, dips, pompes, muscle-up…) : tu notes seulement ce que tu ajoutes, pas ton poids. +10 = 10 kg à la ceinture, 0 = poids du corps seul, −15 = aidé de 15 kg (élastique, machine). L’app ajoute ton poids du corps pour le 1RM et les records.',
   },
-  variante: { terme: 'Variante', definition: 'Une façon différente de faire l’exercice (prise large, unilatéral…). Ses progrès sont suivis à part.' },
+  variante: { terme: 'Variante', definition: 'Une autre façon de faire l’exercice : autre matériel (haltères, poulie, machine…), autre prise (marteau…) ou autre exécution (pause sur les pecs). Chaque version a ses propres progrès et records.' },
   bibliotheque: {
     terme: 'Bibliothèque et catalogue',
     definition: 'Ma bibliothèque = tes exercices, ceux que tu notes. Le catalogue = plus de 600 exercices illustrés à ajouter à ta bibliothèque.',

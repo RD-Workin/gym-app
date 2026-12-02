@@ -23,7 +23,8 @@ import { marquerBilan } from './bilan';
 import { ChoixRepos } from './ChoixRepos';
 import { useEcranAllume } from './ecranAllume';
 import { ChoixTraction } from '../saisie/ChoixTraction';
-import { nomStandard } from '../../core/variantes';
+import { aDesVersions, exerciceEnVersion } from '../../core/variantes';
+import { ChoixVersion } from '../saisie/ChoixVersion';
 import { hauteurCourte, hauteurMax, suitHauteur } from '../../core/hauteur';
 import {
   REPOS_DEFAUT_SEC,
@@ -204,13 +205,31 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const modele = useRequete(async () => (seance.modeleId ? ((await db.modeles.get(seance.modeleId)) ?? null) : null), [seance.modeleId]);
 
   const bloc = plan?.blocs[plan.actif];
-  const exercice = bloc ? exercices?.get(bloc.exerciceId) : undefined;
-  // Variantes de l'exercice (dips : barres parallèles ou barre droite) : la dernière fois est celle de la même variante.
+  const exerciceBrut = bloc ? exercices?.get(bloc.exerciceId) : undefined;
+  // Versions de l'exercice (dips barre droite, curl haltères · marteau, développé couché pause…) : la dernière fois est celle de la même version.
   const variantes = useRequete(async (): Promise<Variante[]> => (bloc ? await db.variantes.where('exerciceId').equals(bloc.exerciceId).sortBy('nom') : []), [bloc?.exerciceId]);
+  const versions = !!exerciceBrut && !!variantes && (variantes.length > 0 || aDesVersions(exerciceBrut, variantes));
+  // Matériel de la version choisie (élévations à la machine : charge totale, pas par main).
+  const exercice = exerciceBrut && exerciceEnVersion(exerciceBrut, variantes?.find((v) => v.id === bloc?.varianteId));
   const avant = useRequete(
     async () => (!bloc ? [] : variantes ? await derniereFois(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
     [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
   );
+  // Au premier passage sur un exercice, on reprend la version de la dernière fois (curl aux haltères la dernière fois → haltères).
+  useEffect(() => {
+    if (!plan || !bloc || !variantes || plan.versionAuto?.includes(bloc.id)) return;
+    const marquer = (varianteId?: string) =>
+      setPlan({ ...plan, versionAuto: [...(plan.versionAuto ?? []), bloc.id], blocs: plan.blocs.map((b) => (b.id === bloc.id ? { ...b, varianteId } : b)) });
+    if (bloc.varianteId || !variantes.length || series.some((s) => s.exerciceId === bloc.exerciceId)) {
+      marquer(bloc.varianteId);
+      return;
+    }
+    void derniereFois(bloc.exerciceId, seance.id).then((d) => {
+      const vid = d[d.length - 1]?.varianteId;
+      marquer(vid && variantes.some((v) => v.id === vid) ? vid : undefined);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan?.actif, bloc?.id, variantes]);
   const faites = bloc ? series.filter((s) => s.exerciceId === bloc.exerciceId) : [];
   const travailFaites = faites.filter((s) => s.type !== 'echauffement');
   const proposerEchauffement = useRequete(echauffementActif);
@@ -472,21 +491,13 @@ function SeanceActive({ seance }: { seance: Seance }) {
               />
             )}
             <div class="sc-nom-exo">{nom(plan.actif)}</div>
-            {!!variantes?.length && (
-              <div class="sc-options" role="group" aria-label="Variante">
-                {[{ id: '', nom: nomStandard(exercice) }, ...variantes].map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    class="sc-option"
-                    aria-pressed={(bloc?.varianteId ?? '') === v.id}
-                    onClick={() => setPlan({ ...plan, blocs: plan.blocs.map((b, i) => (i === plan.actif ? { ...b, varianteId: v.id || undefined } : b)) })}
-                  >
-                    {v.nom.charAt(0).toUpperCase() + v.nom.slice(1)}
-                  </button>
-                ))}
-                <Aide mot="variante" />
-              </div>
+            {versions && exerciceBrut && (
+              <ChoixVersion
+                exercice={exerciceBrut}
+                variantes={variantes!}
+                varianteId={bloc?.varianteId ?? ''}
+                onChange={(id) => setPlan({ ...plan, blocs: plan.blocs.map((b, i) => (i === plan.actif ? { ...b, varianteId: id || undefined } : b)) })}
+              />
             )}
             <div class="sc-attenue">
               Dernière fois : <b class="sc-num">{avant?.length ? resumeSeries(avant) : '—'}</b>

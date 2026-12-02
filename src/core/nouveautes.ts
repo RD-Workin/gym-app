@@ -9,6 +9,14 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 16,
+    date: '2026-12-02',
+    points: [
+      'Précise comment tu fais l’exercice, sous son nom en séance et dans « Noter une perf » : le matériel (haltères, barre, poulie, machine) pour les curls, élévations, écartés, triceps… ; la prise (supination, marteau, pronation) pour les curls ; une variante comme « Pause sur les pecs » au développé couché, ou la tienne avec « + Autre ».',
+      'Chaque version a sa « dernière fois », ses courbes et ses records : tu ne compares que ce qui est comparable. La prochaine fois, l’app reprend la version de la dernière fois.',
+    ],
+  },
+  {
     numero: 15,
     date: '2026-11-26',
     points: [

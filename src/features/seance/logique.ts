@@ -20,6 +20,8 @@ export interface PlanSeance {
   echauffement?: { blocId: Id; etapes: EtapeEchauffement[] };
   /** Blocs dont l'échauffement proposé a été passé (ou fini) : on ne le repropose pas. */
   echauffementPasse?: Id[];
+  /** Blocs dont la version (matériel, prise, variante) a été reprise de la dernière fois. */
+  versionAuto?: Id[];
 }
 
 export const CLE_PLAN = 'seance.plan';

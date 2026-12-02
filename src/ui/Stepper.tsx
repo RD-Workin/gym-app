@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { rouler, vibrer } from '../anim';
 
 interface Props {
@@ -28,7 +28,8 @@ export function Stepper({ valeur, onChange, unite, pas = 1, min = 0, max = 999, 
   const courant = useRef(valeur);
   courant.current = valeur;
 
-  useEffect(() => setTexte(formater(valeur, decimales)), [valeur, decimales]);
+  // Synchrone : le texte suit la valeur avant toute frappe (changer de série puis taper ne perd pas la saisie).
+  useLayoutEffect(() => setTexte(formater(valeur, decimales)), [valeur, decimales]);
 
   const borner = (v: number) => Math.min(max, Math.max(min, arrondir(v, decimales)));
   const bouger = (sens: 1 | -1) => {
