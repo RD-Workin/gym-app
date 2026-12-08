@@ -164,15 +164,15 @@ export function proposer(o: {
         series: base.map((s) => avec(s, (s.chargeKg ?? 0) + c, s.reps)),
         decision: 'monter',
         raison: tenueSeance
-          ? `${aLaCharge.length} séries à ${repsTenues} reps ou plus avec ${fc(chargeHaute)} la dernière fois : charge validée, +${fmt(c)} kg.`
-          : `Mêmes reps à la même charge deux séances de suite : charge validée, +${fmt(c)} kg.`,
+          ? `Tu as fait ${repsTenues} reps ou plus sur ${aLaCharge.length} séries à ${fc(chargeHaute)} la dernière fois : +${fmt(c)} kg.`
+          : `Mêmes reps à la même charge deux séances de suite : +${fmt(c)} kg.`,
         objectif,
       };
     }
     return {
       series: base.map((s) => avec(s, s.chargeKg, s.reps)),
       decision: 'valider',
-      raison: `Même charge (${fc(chargeHaute)}) : elle monte quand tu tiens les mêmes reps sur 3 séries, ou deux séances de suite.`,
+      raison: `Même charge (${fc(chargeHaute)}). Elle monte dès que tu fais les mêmes reps sur 3 séries, ou deux séances de suite.`,
       objectif,
     };
   }
