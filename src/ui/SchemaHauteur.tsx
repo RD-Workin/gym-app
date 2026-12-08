@@ -3,7 +3,7 @@
 import { bornerHauteur, HAUTEUR_MAX, HAUTEUR_MIN, hauteurTexte, REPERES } from '../core/hauteur';
 
 /** Position verticale (unités du dessin) de chaque repère, dans l'ordre de REPERES. */
-const Y_REPERES = [38, 60, 82, 110, 138, 168];
+const Y_REPERES = [38, 60, 82, 106, 122, 140, 168];
 const LARGEUR = 240;
 const HAUTEUR = 196;
 const CX = 88;
@@ -146,7 +146,7 @@ export function SchemaHauteur({ barres, onChange, label, compact }: Props) {
         >
           <line x1={168} x2={176} y1={Y_REPERES[i]} y2={Y_REPERES[i]} />
           <text x={180} y={Y_REPERES[i] + 4}>
-            {r.nom === 'bas du sternum' ? 'sternum' : r.nom}
+            {r.court ?? r.nom}
           </text>
           {onChange && <rect x={164} y={Y_REPERES[i] - 11} width={LARGEUR - 164} height={22} fill="transparent" />}
         </g>

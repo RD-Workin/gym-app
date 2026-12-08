@@ -147,7 +147,7 @@ export function construireResume(d: DonneesResume, periode: Periode = {}, aujour
   }
   L.push('');
   const aHauteur = actives.some((x) => seriesParSeance.get(x.id)?.some((y) => y.hauteur != null || y.explosif));
-  L.push('Notation : charge en kg × reps. « +10 » = lest ajouté au poids du corps, « −15 » = aidé de 15 kg (élastique, machine), PDC = poids du corps seul. « 45 s » = série tenue 45 secondes (gainage, dead hang…). RIR = reps en réserve. 1RM estimé : formule d’Epley sur les séries ≤ 12 reps, poids du corps inclus pour les exercices lestés. Volume = charge × reps des séries de travail.' + (aHauteur ? ' « barre ≈ pecs » = hauteur atteinte en traction (où arrive la barre sur le haut du corps : yeux, menton, clavicules, pecs, bas du sternum, nombril), estimée à l’œil ; « explosive » = montée la plus rapide possible.' : ''));
+  L.push('Notation : charge en kg × reps. « +10 » = lest ajouté au poids du corps, « −15 » = aidé de 15 kg (élastique, machine), PDC = poids du corps seul. « 45 s » = série tenue 45 secondes (gainage, dead hang…). RIR = reps en réserve. 1RM estimé : formule d’Epley sur les séries ≤ 12 reps, poids du corps inclus pour les exercices lestés. Volume = charge × reps des séries de travail.' + (aHauteur ? ' « barre ≈ pecs » = hauteur atteinte en traction (où arrive la barre sur le haut du corps : yeux, menton, clavicules, pecs, sternum, bas du sternum, nombril), estimée à l’œil ; « explosive » = montée la plus rapide possible.' : ''));
   L.push('');
 
   // --- Objectifs (état à aujourd'hui, sur tout l'historique : référentiel pour le coach / l'IA)
@@ -299,7 +299,7 @@ export function construireResumeSeance(d: DonneesResume, seanceId: string): stri
   L.push(`- ${pluriel(ordre.length, 'exercice')}, ${pluriel(travail.length, 'série')} de travail`);
   L.push('');
   const aHauteur = d.series.some((y) => ordre.includes(y.exerciceId) && (y.hauteur != null || y.explosif));
-  L.push('Notation : charge en kg × reps. « +10 » = lest ajouté au poids du corps, « −15 » = aidé de 15 kg (élastique, machine), PDC = poids du corps seul. RIR = reps en réserve. 1RM estimé : formule d’Epley sur les séries ≤ 12 reps, poids du corps inclus pour les exercices lestés. Volume = charge × reps des séries de travail. « La fois d’avant » = la dernière séance précédente où j’ai fait l’exercice.' + (aHauteur ? ' « barre ≈ pecs » = hauteur atteinte en traction (où arrive la barre sur le haut du corps : yeux, menton, clavicules, pecs, bas du sternum, nombril), estimée à l’œil ; « explosive » = montée la plus rapide possible.' : ''));
+  L.push('Notation : charge en kg × reps. « +10 » = lest ajouté au poids du corps, « −15 » = aidé de 15 kg (élastique, machine), PDC = poids du corps seul. RIR = reps en réserve. 1RM estimé : formule d’Epley sur les séries ≤ 12 reps, poids du corps inclus pour les exercices lestés. Volume = charge × reps des séries de travail. « La fois d’avant » = la dernière séance précédente où j’ai fait l’exercice.' + (aHauteur ? ' « barre ≈ pecs » = hauteur atteinte en traction (où arrive la barre sur le haut du corps : yeux, menton, clavicules, pecs, sternum, bas du sternum, nombril), estimée à l’œil ; « explosive » = montée la plus rapide possible.' : ''));
   L.push('');
   L.push('## Exercices, dans l’ordre');
 

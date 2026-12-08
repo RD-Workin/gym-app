@@ -9,6 +9,8 @@ export interface Repere {
   nom: string;
   /** Avec article : « aux pecs ». */
   au: string;
+  /** Libellé du schéma et des puces, si différent de `nom`. */
+  court?: string;
 }
 
 /** Repères du schéma, du plus bas atteint (barre aux yeux) au plus haut (barre au nombril). */
@@ -17,7 +19,9 @@ export const REPERES: Repere[] = [
   { valeur: 20, nom: 'menton', au: 'au menton' },
   { valeur: 40, nom: 'clavicules', au: 'aux clavicules' },
   { valeur: 60, nom: 'pecs', au: 'aux pecs' },
-  { valeur: 80, nom: 'bas du sternum', au: 'au bas du sternum' },
+  // Demande de Romain (2026-12-08) : repère « sternum » (milieu) entre les pecs et le bas du sternum.
+  { valeur: 70, nom: 'sternum', au: 'au sternum' },
+  { valeur: 80, nom: 'bas du sternum', au: 'au bas du sternum', court: 'bas sternum' },
   { valeur: 100, nom: 'nombril', au: 'au nombril' },
 ];
 
@@ -49,7 +53,7 @@ export function hauteurTexte(v: number): string {
  * Pas de « clavicules-pecs » : lu comme une plage, pas comme une position (relecture 11).
  */
 export function hauteurCourte(v: number): string {
-  const court = (r: Repere) => (r.nom === 'bas du sternum' ? 'sternum' : r.nom);
+  const court = (r: Repere) => r.court ?? r.nom;
   const proche = REPERES.find((r) => Math.abs(r.valeur - v) <= 4);
   if (proche) return court(proche);
   const plusProche = REPERES.reduce((m, r) => (Math.abs(r.valeur - v) <= Math.abs(m.valeur - v) ? r : m));
