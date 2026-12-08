@@ -293,7 +293,7 @@ export const NOM_TYPE_RECORD: { [t in TypeRecord]: string } = {
   un_rm: '1RM estimé',
   charge_max: 'Record perso (PR)',
   reps_a_charge: 'Reps à une charge',
-  volume_seance: 'Volume de séance',
+  volume_seance: 'Charge totale (séance)',
   duree_max: 'Temps tenu max',
   duree_a_charge: 'Temps tenu à une charge',
 };

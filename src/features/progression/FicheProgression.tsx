@@ -248,7 +248,7 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
                 <span class="ui-chiffre">{niveau != null ? kg(affiche).replace(' kg', '') : '–'}</span>
                 <span class="ui-attenue">kg</span>
               </div>
-              <span class="ui-attenue prog-sous-titre">{tendVisible ? 'ta tendance, ton max sur 1 rep' : 'ton max sur 1 rep, calculé'}</span>
+              <span class="ui-attenue prog-sous-titre">{tendVisible ? 'ton max sur 1 rep, en tendance' : 'ton max sur 1 rep, estimé'}</span>
             </div>
             {evo ? <PuceEvolution evo={evo} format={(v) => kg(Math.abs(v))} /> : manque > 0 && brut.length > 0 ? <span class="ui-attenue prog-manque">Encore {pluriel(manque, 'séance')} pour voir ta tendance</span> : null}
           </div>
@@ -274,7 +274,7 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
           </div>
           <p class="prog-note ui-attenue">
             {tend ? 'Trait : ta tendance. Points : tes séances, colorés par type. ' : ''}
-            Calculée sur ta meilleure série (reps + RIR, 10 au plus){pf.some((p) => p.force != null && !p.avecRir) ? ' ; sans RIR noté, c’est une estimation basse' : ''}.
+            Chaque point vient de ta meilleure série du jour{pf.some((p) => p.force != null && !p.avecRir) ? ' (sans RIR noté, la force est un peu sous-estimée)' : ''}.
           </p>
         </Carte>
       )}

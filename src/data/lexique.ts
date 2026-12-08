@@ -88,7 +88,7 @@ export const LEXIQUE = {
   },
   zone: {
     terme: 'Force, Masse, Endurance',
-    definition: 'Le type de séance, déduit de tes reps sur l’exercice : 6 reps ou moins en moyenne = Force, 7 à 14 = Masse, 15 et plus = Endurance. Une séance Masse est plus légère qu’une séance Force : ce n’est pas une baisse.',
+    definition: 'Le type de séance, déduit de tes reps sur l’exercice : 6 reps ou moins en moyenne = Force (soulever lourd), 7 à 14 = Masse (prendre du muscle), 15 et plus = Endurance (tenir l’effort). Une séance Masse est plus légère qu’une séance Force : ce n’est pas une baisse.',
   },
   tendance: {
     terme: 'Tendance',

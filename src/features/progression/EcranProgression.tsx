@@ -4,7 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { useCompteur } from '../../anim';
 import { Aide, Carte, ElementListe, Icone, Liste, Medaille, Onglets, Puce } from '../../ui';
 import { db } from '../../core/db';
-import { fmtDuree } from '../../core/calculs';
+import { fmtDuree, signeLest } from '../../core/calculs';
 import { useRequete } from '../../core/requetes';
 import type { Id } from '../../core/types';
 import { bilanRecords, debutSemaine, kg, pointsExercice, semainesDAffilee } from './calculs';
@@ -144,7 +144,7 @@ function VueResume({ d, lignes, ouvrir, versMuscle }: { d: DonneesProgression; l
           <>
             <div class="prog-verdict-ligne">
               <span class={`ui-chiffre prog-verdict-chiffre${moyenne >= 0.025 ? ' prog-vert' : ''}`}>{moyenne >= 0.025 || moyenne <= -0.03 ? pct(verdictPct / 100) : '='}</span>
-              <span class="prog-verdict-mot">{moyenne >= 0.025 ? 'plus fort' : moyenne <= -0.03 ? 'en dessous' : 'stable'}</span>
+              <span class="prog-verdict-mot">{moyenne >= 0.025 ? 'plus fort' : moyenne <= -0.03 ? 'de force' : 'niveau maintenu'}</span>
             </div>
             <p class="prog-verdict-texte">
               {pluriel(nb('hausse'), 'exercice')} en hausse, {nb('stable')} stable{nb('stable') > 1 ? 's' : ''}, {nb('baisse') ? `${nb('baisse')} en baisse` : 'aucun en baisse'}. <Aide mot="tendance" />
@@ -218,8 +218,8 @@ function VueResume({ d, lignes, ouvrir, versMuscle }: { d: DonneesProgression; l
                 surligne={r.date >= debutMois}
                 debut={<span class="anim-zoom prog-medaille"><Medaille /></span>}
                 titre={d.exercices.get(r.exerciceId)?.nom ?? 'Exercice'}
-                detail={`${r.type === 'duree_max' ? 'Temps tenu' : `Plus lourd${r.reps ? ` (${pluriel(r.reps, 'rep')})` : ''}`} · ${dateCourte(r.date)}`}
-                fin={<span class="ui-chiffre prog-val prog-or">{r.type === 'duree_max' ? fmtDuree(r.valeur) : kg(r.valeur)}</span>}
+                detail={`${r.type === 'duree_max' ? 'Temps tenu' : `${r.lestKg != null ? 'Lest le plus lourd' : 'Plus lourd'}${r.reps ? ` (${pluriel(r.reps, 'rep')})` : ''}`} · ${dateCourte(r.date)}`}
+                fin={<span class="ui-chiffre prog-val prog-or">{r.type === 'duree_max' ? fmtDuree(r.valeur) : r.lestKg != null ? `${signeLest(r.lestKg)}${kg(r.lestKg)}` : kg(r.valeur)}</span>}
               />
             ))}
           </Liste>
