@@ -83,6 +83,7 @@ Index : `id, debut, modeleId`
 | seanceId | string | |
 | exerciceId | string | |
 | varianteId | string? | |
+| blocId | string? | passage de l’exercice dans la séance (id du bloc du plan) : même exercice deux fois = deux passages (tractions explosives puis lestées). Absent = un seul passage. Non indexé, sans migration |
 | ordre | number | ordre global dans la séance |
 | supersetId | string? | même valeur pour les séries enchaînées |
 | chargeKg | number? | **propre à chaque série** ; pour `lest`, c'est le lest seul |
