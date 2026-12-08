@@ -12,7 +12,8 @@ export const NOUVEAUTES: Nouveaute[] = [
     numero: 18,
     date: '2026-12-08',
     points: [
-      'Plus de minuteur ni de réglage de repos : récupère à ton rythme entre les séries. La durée d’une séance va de ta première à ta dernière série notée, et la durée estimée d’une séance type se base sur ton temps habituel entre deux séries.',
+      'Le minuteur de repos disparaît : entre deux séries, tu récupères à ton rythme, puis tu valides la série suivante quand tu veux.',
+      'La durée d’une séance se compte de ta première à ta dernière série notée. La durée estimée d’une séance type se base sur ton temps habituel entre deux séries.',
     ],
   },
   {

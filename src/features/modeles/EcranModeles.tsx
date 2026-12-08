@@ -225,7 +225,7 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
         <PanneauConseils key={objectif} fiche={CONSEILS_OBJECTIFS[objectif]} titre={`Conseils · ${NOMS_OBJECTIF[objectif]}`} />
         {m.blocs.length > 0 && (
           <Bouton variante="contour" onClick={() => setM({ ...m, blocs: m.blocs.map((b) => (exercices.get(b.exerciceId)?.enSecondes ? b : { ...b, repsCibles: OBJECTIFS[objectif].reps })) })}>
-            {OBJECTIFS[objectif].reps} reps pour tous les exercices
+            Mettre {OBJECTIFS[objectif].reps} reps partout
           </Bouton>
         )}
       </details>
