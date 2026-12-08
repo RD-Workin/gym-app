@@ -915,7 +915,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
         )}
         {!faites.length && (
           // Lien discret, pas un gros bouton sous « Valider » : on retire l'exercice de la séance (relecture 11).
-          <button type="button" class="sc-lien" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
+          <button type="button" class="sc-lien sc-lien-discret" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
             Retirer cet exercice de la séance
           </button>
         )}
