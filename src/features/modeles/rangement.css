@@ -4,6 +4,7 @@
   display: inline-grid; place-items: center;
   font: 700 16px/1 var(--f-titre); letter-spacing: 0.02em; color: #0d1015;
 }
+.rg-pastille::before { content: attr(data-i); }
 .rg-pastille.vide { border: 1.5px dashed #3a4554; color: var(--c-attenue); }
 .ui-bouton.large:has(.rg-pastille) { gap: var(--e-3); }
 

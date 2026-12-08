@@ -14,7 +14,7 @@ const glisser = async (page: Page, de: string, vers: string) => {
 // Ranger les séances types : ordre, couleur, « De côté », supprimer (avec Annuler).
 test('ranger mes séances types', async ({ page }) => {
   await page.goto('./#/seance');
-  await page.getByRole('link', { name: 'Ranger' }).click();
+  await page.getByRole('link', { name: 'Ranger la liste' }).click();
   await expect(page.getByRole('heading', { name: 'Ranger mes séances types' })).toBeVisible();
 
   // Couleur
@@ -54,7 +54,7 @@ test('ranger mes séances types', async ({ page }) => {
 
   // Rechargement : tout est gardé
   await page.reload();
-  await page.getByRole('link', { name: 'Ranger' }).click();
+  await page.getByRole('link', { name: 'Ranger la liste' }).click();
   await expect(page.locator('.rg-ligne .rg-nom > span').first()).toHaveText('Full body');
   await expect(page.locator('.rg-ligne').last()).toContainText('Home Gym');
 });

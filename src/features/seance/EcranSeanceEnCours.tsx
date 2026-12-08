@@ -155,7 +155,7 @@ function Demarrage() {
           {tous.length > 1 && (
             <span class="ui-surtitre rg-surtitre">
               Autres séances types
-              <a href={lien('/modeles/ranger')}>Ranger</a>
+              <a href={lien('/modeles/ranger')}>Ranger la liste</a>
             </span>
           )}
           {modeles.slice(1).map((m) => (

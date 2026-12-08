@@ -5,8 +5,7 @@ import './rangement.css';
 export function Pastille({ couleur, initiales }: { couleur?: string; initiales: string }) {
   const hex = hexCouleur(couleur);
   return (
-    <span class={`rg-pastille${hex ? '' : ' vide'}`} style={hex ? { background: hex } : undefined} aria-hidden="true">
-      {initiales}
-    </span>
+    // Initiales en CSS (::before) : le texte du bouton reste le nom de la séance.
+    <span class={`rg-pastille${hex ? '' : ' vide'}`} style={hex ? { background: hex } : undefined} data-i={initiales} aria-hidden="true" />
   );
 }
