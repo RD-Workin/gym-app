@@ -37,6 +37,11 @@ export const LEXIQUE = {
     terme: 'Noter un exercice',
     definition: 'Enregistrer une perf sans lancer de séance ni de chrono. Elle est rangée dans la séance libre du jour et comptée dans tes progrès.',
   },
+  chargeProposee: {
+    terme: 'Proposé aujourd’hui',
+    definition:
+      'La règle : quand tu atteins le haut de la plage de reps sur toutes les séries, la charge monte d’un cran et tu repars au bas de la plage ; sinon tu gardes la charge et vises une rep de plus. On ne compare qu’aux séances du même objectif (force, masse ou endurance). Les séries sont déjà préremplies, tu peux tout changer.',
+  },
   cible: { terme: 'Cible', definition: 'Ce que prévoit le modèle, par exemple 3 × 8-10 : 3 séries de 8 à 10 répétitions.' },
   superset: { terme: 'Superset', definition: 'Deux exercices enchaînés sans repos entre eux ; le repos vient après le second.' },
   echauffement: { terme: 'Échauffement', definition: 'Série légère avant les vraies séries. Notée à part, elle ne compte pas dans tes records.' },

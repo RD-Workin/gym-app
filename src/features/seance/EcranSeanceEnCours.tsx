@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Aide, PanneauConseils } from '../../ui';
 import { EQUIPEMENTS } from '../../data/groupes';
 import { CONSEILS_SEANCE, conseilsExercice } from '../../data/conseils';
+import { LEXIQUE } from '../../data/lexique';
 import { Bouton, Carte, ElementListe, IndicationLest, Liste, Onglets, Puce, Stepper, ToastRecord } from '../../ui';
 import { LEST_MAX_KG, LEST_MIN_KG, uniteCharge } from '../../core/calculs';
 import { db } from '../../core/db';
@@ -52,6 +53,7 @@ import {
   type PlanSeance,
   type Saisie,
 } from './logique';
+import { plageDuBloc, proposer, resumeProposition, seancesPrecedentes } from './progressionCharge';
 import './seance.css';
 
 export function EcranSeanceEnCours() {
@@ -215,6 +217,27 @@ function SeanceActive({ seance }: { seance: Seance }) {
     async () => (!bloc ? [] : variantes ? await derniereFois(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
     [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
   );
+  // Charge et reps proposées aujourd'hui (double progression, comparée aux séances du même objectif).
+  const historique = useRequete(
+    async () => (!bloc ? [] : variantes ? await seancesPrecedentes(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
+    [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
+  );
+  const poidsCorps = seance.contexte.poidsCorporelKg;
+  const proposition = useMemo(() => {
+    if (!bloc || !exercice || !historique) return null;
+    return proposer({
+      historique,
+      plage: plageDuBloc(bloc, !!exercice.enSecondes),
+      nbSeries: bloc.seriesCibles,
+      mode: historique[0]?.[0]?.modeCharge ?? exercice.modeCharge,
+      pas: pasCharge(exercice.equipement),
+      enSecondes: !!exercice.enSecondes,
+      poidsCorporelKg: poidsCorps,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historique, bloc?.id, bloc?.repsCibles, bloc?.seriesCibles, bloc?.reposSec, exercice?.modeCharge, exercice?.equipement, exercice?.enSecondes, poidsCorps]);
+  // Référence du préremplissage : la proposition du jour, sinon la dernière fois.
+  const reference = useMemo(() => (proposition ? (proposition.series as Serie[]) : avant), [proposition, avant]);
   // Au premier passage sur un exercice, on reprend la version de la dernière fois (curl aux haltères la dernière fois → haltères).
   useEffect(() => {
     if (!plan || !bloc || !variantes || plan.versionAuto?.includes(bloc.id)) return;
@@ -252,14 +275,14 @@ function SeanceActive({ seance }: { seance: Seance }) {
 
   // Préremplissage à chaque changement d'exercice ou de série.
   useEffect(() => {
-    if (!bloc || !exercices || !avant) return;
+    if (!bloc || !exercices || !avant || !historique || !reference) return;
     if (edition) {
       setSaisie({ chargeKg: edition.chargeKg, reps: edition.reps, dureeSec: edition.dureeSec, hauteur: edition.hauteur, explosif: edition.explosif, rir: edition.rir, type: edition.type, modeCharge: edition.modeCharge, reglagesMachine: edition.reglagesMachine });
       setRirVisible(edition.rir != null);
     } else {
-      setSaisie(preremplir(exercice, bloc, faites, avant, etapesEchauf));
+      setSaisie(preremplir(exercice, bloc, faites, reference, etapesEchauf));
     }
-  }, [bloc?.id, faites.length, avant, exercices, edition?.id, etapesEchauf]);
+  }, [bloc?.id, faites.length, reference, historique, exercices, edition?.id, etapesEchauf]);
 
   const grps = useMemo(() => groupes(plan?.blocs ?? []), [plan?.blocs]);
   if (!plan || !exercices) return null;
@@ -406,7 +429,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   };
 
   // Échauffement proposé : premier exercice ou exercice à la barre, avant la 1re série, jamais imposé.
-  const chargeTravail = bloc && avant ? preremplir(exercice, bloc, travailFaites, avant).chargeKg : undefined;
+  const chargeTravail = bloc && reference ? preremplir(exercice, bloc, travailFaites, reference).chargeKg : undefined;
   const etapesProposees =
     bloc && proposerEchauffement && !edition && !etapesEchauf && !plan.echauffementPasse?.includes(bloc.id)
       ? echauffementAProposer(exercice, gi === 0, faites, chargeTravail)
@@ -503,6 +526,12 @@ function SeanceActive({ seance }: { seance: Seance }) {
               Dernière fois : <b class="sc-num">{avant?.length ? resumeSeries(avant) : 'première fois'}</b>
               {avant && hauteurMax(avant) != null && <> · barre : {hauteurCourte(hauteurMax(avant)!)}</>}
             </div>
+            {proposition && (
+              <div class="sc-attenue sc-propose">
+                Proposé aujourd'hui : <b class="sc-num">{resumeProposition(proposition)}</b>{' '}
+                <Aide libelle="charge proposée" texte={`${proposition.raison} ${LEXIQUE.chargeProposee.definition}`} />
+              </div>
+            )}
             {cible && (
               <div class="sc-attenue">
                 Cible : <b class="sc-num">{cibleTexte}</b> <Aide mot="cible" />
