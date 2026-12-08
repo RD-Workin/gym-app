@@ -19,6 +19,10 @@ export interface PlanSeance {
   echauffementPasse?: Id[];
   /** Blocs dont la version (matériel, prise, variante) a été reprise de la dernière fois. */
   versionAuto?: Id[];
+  /** Exercice ouvert (saisie) ; absent = liste des exercices, où l'on choisit le suivant dans l'ordre qu'on veut. */
+  ouvert?: boolean;
+  /** Blocs rangés dans « Faits » à la main (« J'ai fini cet exercice »), même sans toutes leurs séries cibles. */
+  finis?: Id[];
 }
 
 export const CLE_PLAN = 'seance.plan';

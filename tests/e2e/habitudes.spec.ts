@@ -18,6 +18,7 @@ async function seanceLibre(page: Page) {
       await page.getByRole('button', { name: 'Valider la série' }).click();
       await expect(page.locator('.sc-serie.fait')).toHaveCount(i + 1);
     }
+    await page.locator('.sc-retour-liste').click();
   }
   await page.getByRole('button', { name: 'Terminer' }).click();
   await expect(page).toHaveURL(/#\/seance\/[^/]+$/);
@@ -43,8 +44,12 @@ test('séance libre refaite : proposée en tête, relancée avec les mêmes exer
   await page.screenshot({ path: capture('1-ecran-seance.png'), fullPage: true });
 
   await carte.getByRole('button', { name: /^Refaire/ }).click();
-  await expect(page.locator('.sc-nom-exo')).toHaveText(/^Pec fly/);
-  await expect(page.locator('.sc-points button')).toHaveCount(3);
+  await expect(page.locator('.sc-exo-ligne')).toHaveCount(3);
+  await expect(page.locator('.sc-exo-ligne').first()).toContainText('Pec fly');
+  await expect(page.locator('.sc-exo-ligne').first()).toContainText('2 séries');
+  // Ordre libre : on commence par le dernier exercice de la liste.
+  await page.locator('.sc-exo-ligne').nth(2).click();
+  await expect(page.locator('.sc-nom-exo')).toHaveText(/^Shoulder press/);
   await expect(page.getByText('Cible : 2 séries')).toBeVisible();
   await page.waitForTimeout(process.env.CAPTURES ? 3500 : 0);
   await page.screenshot({ path: capture('3-seance-relancee.png') });

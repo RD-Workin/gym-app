@@ -8,12 +8,15 @@ test('séance → série → export CSV', async ({ page }) => {
   await page.goto('./#/seance');
   await page.locator('a[href*="/seance/apercu/"]').first().click();
   await page.getByRole('button', { name: /^Démarrer / }).click();
+  // La séance s'ouvre sur la liste des exercices : on choisit celui qu'on veut faire.
+  await page.locator('.sc-exo-ligne').first().click();
 
   const valider = page.getByRole('button', { name: 'Valider la série' });
   await expect(valider).toBeEnabled();
   await valider.click();
   await expect(page.locator('.sc-serie.fait')).toHaveCount(1);
 
+  await page.locator('.sc-retour-liste').click();
   await page.getByRole('button', { name: 'Terminer' }).click();
   await expect(page).toHaveURL(/#\/seance\/.+/);
   await expect(page.getByRole('button', { name: /Copier pour l’IA ou un coach/ })).toBeEnabled();
@@ -95,6 +98,7 @@ test('aide « ? » : explique un terme au toucher', async ({ page }) => {
   await page.goto('./#/seance');
   await page.locator('a[href*="/seance/apercu/"]').first().click();
   await page.getByRole('button', { name: /^Démarrer / }).click();
+  await page.locator('.sc-exo-ligne').first().click();
   await page.getByRole('button', { name: 'Explication : RIR' }).click();
   await expect(page.getByRole('note')).toContainText('Reps en réserve');
 });
@@ -111,6 +115,7 @@ test('composer ma séance : propositions, avis, enregistrer et démarrer', async
   await expect(page.getByText('Avis sur ta séance')).toBeVisible();
   await page.getByRole('button', { name: /^Descendre / }).first().click();
   await page.getByRole('button', { name: 'Enregistrer et démarrer' }).click();
+  await page.locator('.sc-exo-ligne').first().click();
   await expect(page.getByRole('button', { name: 'Valider la série' })).toBeVisible();
 });
 
@@ -148,6 +153,7 @@ test('aperçu d’une séance type avant de la démarrer', async ({ page }) => {
   await expect(page.locator('.ap-exo')).toHaveCount(n - 1);
   await page.screenshot({ path: 'test-results/apercu.png' });
   await page.getByRole('button', { name: 'Démarrer Push' }).click();
+  await page.locator('.sc-exo-ligne').first().click();
   await expect(page.getByRole('button', { name: 'Valider la série' })).toBeVisible();
 });
 
