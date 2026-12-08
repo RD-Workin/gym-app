@@ -26,6 +26,8 @@ Code correspondant : `src/core/types.ts`, `src/core/db.ts`, `src/core/calculs.ts
 | favori | boolean? | en haut des listes ; absent = non favori. Non indexé, sans changement de version |
 | enSecondes | boolean? | se mesure en secondes tenues (gainage, dead hang…) au lieu de reps ; absent = en reps. Non indexé, sans changement de version. Basculer convertit les séries de l'exercice nombre pour nombre (`src/core/duree.ts`) |
 | suiviHauteur | boolean? | propose de noter hauteur atteinte et explosivité ; absent = d’après le nom (tractions, chin-up, muscle-up). Non indexé |
+| materiels | Equipement[]? | matériels proposés comme versions (curl : barre, haltères, poulie, machine) ; absent = d’après le nom (`core/variantes.ts`). Non indexé |
+| prises | string[]? | prises proposées, la 1re = standard (curl : supination, marteau, pronation) ; absent = d’après le nom. Non indexé |
 | archive | boolean | |
 Index Dexie : `id, nom, equipement, *groupesMusculaires, archive`
 
@@ -35,8 +37,13 @@ Variante d'un exercice (prise large, diamant…). Une série peut viser une vari
 |---|---|
 | id | string |
 | exerciceId | string |
-| nom | string (« prise large ») |
+| nom | string (« prise large », « haltères · marteau ») |
+| execution | string? (« pause sur les pecs ») |
+| materiel | Equipement? |
+| prise | string? (« marteau ») |
 | note | string? |
+
+Une variante = une **version** : combinaison exécution × matériel × prise, chaque partie absente = celle de la version standard. Ses séries, sa dernière fois et ses records sont suivis à part (on ne compare que des perfs comparables). Créée à la volée au premier choix de la combinaison. Ancienne variante sans `execution`/`materiel`/`prise` : le nom fait foi (« machine » = matériel, « marteau » = prise, sinon exécution). Champs non indexés, sans changement de version.
 Index : `id, exerciceId`
 
 ### `modeles` (modèle de séance : Push, Pull, Legs…)

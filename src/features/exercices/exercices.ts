@@ -1,11 +1,12 @@
 // Accès aux données des exercices (propriétaire : 03-exercices).
+import { estStandard, nomAttributs, trouverVariante, type Attributs } from '../../core/variantes';
 import { db } from '../../core/db';
 import { maintenant, nouvelId } from '../../core/ids';
 import type { Exercice, ModeCharge, Variante } from '../../core/types';
 import { VISUELS_DEPART, type EntreeCatalogue } from '../../data/catalogue';
 import { basculerEnSecondes, semblerTenu } from '../../core/duree';
 
-export type BrouillonExercice = Pick<Exercice, 'nom' | 'equipement' | 'modeCharge' | 'groupesMusculaires' | 'reglagesMachine' | 'note' | 'enSecondes' | 'suiviHauteur'>;
+export type BrouillonExercice = Pick<Exercice, 'nom' | 'equipement' | 'modeCharge' | 'groupesMusculaires' | 'reglagesMachine' | 'note' | 'enSecondes' | 'suiviHauteur' | 'materiels' | 'prises'>;
 
 /** Minuscules sans accents, pour la recherche. */
 export const normaliser = (s: string) =>
@@ -109,6 +110,29 @@ export async function ajouterVariante(exerciceId: string, nom: string): Promise<
   const t = maintenant();
   const v: Variante = { id: nouvelId(), exerciceId, nom: nom.trim(), creeLe: t, modifieLe: t };
   await db.variantes.add(v);
+}
+
+/** Version (matériel, prise, exécution) : la variante qui a exactement ces attributs, créée au besoin. '' = version standard. */
+export async function obtenirVersion(exerciceId: string, a: Attributs): Promise<string> {
+  if (estStandard(a)) return '';
+  return db.transaction('rw', db.variantes, async () => {
+    const vs = await db.variantes.where('exerciceId').equals(exerciceId).toArray();
+    const deja = trouverVariante(vs, a);
+    if (deja) return deja.id;
+    const t = maintenant();
+    const v: Variante = {
+      id: nouvelId(),
+      exerciceId,
+      nom: nomAttributs(a),
+      ...(a.execution ? { execution: a.execution.trim() } : {}),
+      ...(a.materiel ? { materiel: a.materiel } : {}),
+      ...(a.prise ? { prise: a.prise } : {}),
+      creeLe: t,
+      modifieLe: t,
+    };
+    await db.variantes.add(v);
+    return v.id;
+  });
 }
 
 /** Une variante déjà utilisée par des séries n'est pas supprimée. */

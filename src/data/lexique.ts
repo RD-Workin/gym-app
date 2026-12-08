@@ -2,7 +2,7 @@
 // Utilisé par <Aide mot="…" /> près du terme, et listé en entier dans Réglages.
 
 export const LEXIQUE = {
-  serie: { terme: 'Série', definition: 'Un passage sur l’exercice : tu fais tes répétitions d’affilée, puis tu te reposes.' },
+  serie: { terme: 'Série', definition: 'Un passage sur l’exercice : tu fais tes répétitions d’affilée, puis tu récupères avant la suivante.' },
   reps: { terme: 'Reps', definition: 'Répétitions : le nombre de mouvements faits d’affilée dans une série.' },
   rir: {
     terme: 'RIR',
@@ -14,7 +14,7 @@ export const LEXIQUE = {
   },
   modele: {
     terme: 'Modèle',
-    definition: 'Une séance type déjà préparée (liste d’exercices, séries, repos). Push, Pull, Jambes, Full Upper, Full body, et en bonus Home Gym (à la maison) et Callisthénie (au parc) sont fournis ; tu peux les modifier ou en créer.',
+    definition: 'Une séance type déjà préparée (liste d’exercices, séries, reps). Push, Pull, Jambes, Full Upper, Full body, et en bonus Home Gym (à la maison) et Callisthénie (au parc) sont fournis ; tu peux les modifier ou en créer.',
   },
   composer: {
     terme: 'Composer ma séance',
@@ -26,7 +26,7 @@ export const LEXIQUE = {
   },
   objectif: {
     terme: 'Objectif',
-    definition: 'Force : charges lourdes, 1 à 6 reps, longs repos. Masse (hypertrophie) : 6 à 12 reps menées près de l’échec, pour prendre du muscle. Endurance : 15 à 20 reps, repos courts.',
+    definition: 'Force : charges lourdes, 1 à 6 reps. Masse (hypertrophie) : 6 à 12 reps menées près de l’échec, pour prendre du muscle. Endurance : 15 à 20 reps.',
   },
   avisSeance: {
     terme: 'Avis sur ta séance',
@@ -37,10 +37,14 @@ export const LEXIQUE = {
     terme: 'Noter un exercice',
     definition: 'Enregistrer une perf sans lancer de séance ni de chrono. Elle est rangée dans la séance libre du jour et comptée dans tes progrès.',
   },
+  chargeProposee: {
+    terme: 'Proposé aujourd’hui',
+    definition:
+      'Quand tu atteins le haut de la plage de reps sur toutes les séries, la charge monte d’un cran ; sinon, même charge et une rep de plus. Sans cible (séance libre) : la charge monte dès 3 séries aux mêmes reps, ou après deux séances identiques. Calculé d’après tes séances du même objectif (force, masse ou endurance).',
+  },
   cible: { terme: 'Cible', definition: 'Ce que prévoit le modèle, par exemple 3 × 8-10 : 3 séries de 8 à 10 répétitions.' },
-  superset: { terme: 'Superset', definition: 'Deux exercices enchaînés sans repos entre eux ; le repos vient après le second.' },
+  superset: { terme: 'Superset', definition: 'Deux exercices enchaînés l’un après l’autre, puis tu récupères avant le tour suivant.' },
   echauffement: { terme: 'Échauffement', definition: 'Série légère avant les vraies séries. Notée à part, elle ne compte pas dans tes records.' },
-  repos: { terme: 'Repos', definition: 'Le minuteur se lance tout seul après chaque série validée. Touche la durée pour la changer.' },
   reglageMachine: { terme: 'Réglage machine', definition: 'Ta position sur la machine (siège, dossier…), par exemple « chaise 4 ». Gardée pour la prochaine fois.' },
   pdc: { terme: 'Poids du corps', definition: 'Ton poids le jour de la séance. Facultatif, il sert à suivre ton évolution et les exercices au poids du corps.' },
   chargeTotale: { terme: 'Charge totale', definition: 'Tu notes le poids total soulevé (barre comprise, ou ce qu’affiche la machine).' },
@@ -50,7 +54,7 @@ export const LEXIQUE = {
     definition:
       'Pour un exercice au poids du corps (tractions, dips, pompes, muscle-up…) : tu notes seulement ce que tu ajoutes, pas ton poids. +10 = 10 kg à la ceinture, 0 = poids du corps seul, −15 = aidé de 15 kg (élastique, machine). L’app ajoute ton poids du corps pour le 1RM et les records.',
   },
-  variante: { terme: 'Variante', definition: 'Une façon différente de faire l’exercice (prise large, unilatéral…). Ses progrès sont suivis à part.' },
+  variante: { terme: 'Variante', definition: 'Une autre façon de faire l’exercice : autre matériel (haltères, poulie, machine…), autre prise (marteau…) ou autre exécution (pause sur les pecs). Chaque version a ses propres progrès et records.' },
   bibliotheque: {
     terme: 'Bibliothèque et catalogue',
     definition: 'Ma bibliothèque = tes exercices, ceux que tu notes. Le catalogue = plus de 600 exercices illustrés à ajouter à ta bibliothèque.',
@@ -77,6 +81,22 @@ export const LEXIQUE = {
   progres: {
     terme: 'Séance en progrès',
     definition: 'Au moins un exercice fait mieux que la dernière fois : 1RM estimé plus haut, sinon charge plus lourde, sinon plus de répétitions.',
+  },
+  forceEstimee: {
+    terme: 'Force estimée',
+    definition: 'Ton max sur 1 rep, calculé à partir de ta meilleure série (ex. 80 kg × 5 reps ≈ 93 kg). Si tu notes le RIR, il compte : 5 reps avec 2 en réserve valent 7 reps possibles. Calculée jusqu’à 10 reps, au-delà la formule devient trop imprécise. Elle permet de comparer une séance lourde et une séance plus légère.',
+  },
+  zone: {
+    terme: 'Force, Masse, Endurance',
+    definition: 'Le type de séance, déduit de tes reps sur l’exercice : 6 reps ou moins en moyenne = Force (soulever lourd), 7 à 14 = Masse (prendre du muscle), 15 et plus = Endurance (tenir l’effort). Une séance Masse est plus légère qu’une séance Force : ce n’est pas une baisse.',
+  },
+  tendance: {
+    terme: 'Tendance',
+    definition: 'Ta force lissée sur les dernières semaines : une séance ratée ou plus légère ne la fait pas plonger. « En hausse » à partir de +2,5 %, « En baisse » à partir de −3 %, entre les deux « Stable » (ta force varie naturellement d’environ 4 % d’un jour à l’autre).',
+  },
+  seriesDures: {
+    terme: 'Séries dures',
+    definition: 'Les séries de travail menées assez près de l’échec (4 reps en réserve ou moins, ou RIR non noté). Ce sont elles qui font progresser. Un exercice compte 1 série pour son muscle principal et une demi-série pour les autres muscles qu’il sollicite.',
   },
 } as const;
 

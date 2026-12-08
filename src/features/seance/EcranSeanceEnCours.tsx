@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Aide, PanneauConseils } from '../../ui';
 import { EQUIPEMENTS } from '../../data/groupes';
 import { CONSEILS_SEANCE, conseilsExercice } from '../../data/conseils';
+import { LEXIQUE } from '../../data/lexique';
 import { Bouton, Carte, ElementListe, IndicationLest, Liste, Onglets, Puce, Stepper, ToastRecord } from '../../ui';
 import { LEST_MAX_KG, LEST_MIN_KG, uniteCharge } from '../../core/calculs';
 import { db } from '../../core/db';
@@ -17,18 +18,14 @@ import { BandeauContexte } from '../contexte/BandeauContexte';
 import { SEANCES_BONUS, rangDepart } from '../../data/bibliotheque';
 import { origineDe } from '../modeles/modeles';
 import { ChoixExercice } from './ChoixExercice';
-import { Repos } from './Repos';
 import { Chrono } from './Chrono';
 import { marquerBilan } from './bilan';
-import { ChoixRepos } from './ChoixRepos';
 import { useEcranAllume } from './ecranAllume';
 import { ChoixTraction } from '../saisie/ChoixTraction';
-import { nomStandard } from '../../core/variantes';
+import { aDesVersions, exerciceEnVersion } from '../../core/variantes';
+import { ChoixVersion } from '../saisie/ChoixVersion';
 import { hauteurCourte, hauteurMax, suitHauteur } from '../../core/hauteur';
 import {
-  REPOS_DEFAUT_SEC,
-  REPOS_ECHAUFFEMENT_SEC,
-  REPOS_APRES_ECHAUFFEMENT_SEC,
   demarrerSeance,
   echauffementActif,
   echauffementAProposer,
@@ -51,6 +48,7 @@ import {
   type PlanSeance,
   type Saisie,
 } from './logique';
+import { plageDuBloc, proposer, resumeProposition, seancesPrecedentes } from './progressionCharge';
 import './seance.css';
 
 export function EcranSeanceEnCours() {
@@ -99,7 +97,7 @@ function Demarrage() {
     <section class="sc">
       <h1>Séance</h1>
       <p class="sc-attenue sc-intro">
-        Choisis une séance type <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice, avec le minuteur de repos.
+        Choisis une séance type <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice.
       </p>
       {premiere && (
         <Carte titre="Ta première séance" ton="mise-en-avant">
@@ -204,13 +202,52 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const modele = useRequete(async () => (seance.modeleId ? ((await db.modeles.get(seance.modeleId)) ?? null) : null), [seance.modeleId]);
 
   const bloc = plan?.blocs[plan.actif];
-  const exercice = bloc ? exercices?.get(bloc.exerciceId) : undefined;
-  // Variantes de l'exercice (dips : barres parallèles ou barre droite) : la dernière fois est celle de la même variante.
+  const exerciceBrut = bloc ? exercices?.get(bloc.exerciceId) : undefined;
+  // Versions de l'exercice (dips barre droite, curl haltères · marteau, développé couché pause…) : la dernière fois est celle de la même version.
   const variantes = useRequete(async (): Promise<Variante[]> => (bloc ? await db.variantes.where('exerciceId').equals(bloc.exerciceId).sortBy('nom') : []), [bloc?.exerciceId]);
+  const versions = !!exerciceBrut && !!variantes && (variantes.length > 0 || aDesVersions(exerciceBrut, variantes));
+  // Matériel de la version choisie (élévations à la machine : charge totale, pas par main).
+  const exercice = exerciceBrut && exerciceEnVersion(exerciceBrut, variantes?.find((v) => v.id === bloc?.varianteId));
   const avant = useRequete(
     async () => (!bloc ? [] : variantes ? await derniereFois(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
     [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
   );
+  // Charge et reps proposées aujourd'hui (double progression, comparée aux séances du même objectif).
+  const historique = useRequete(
+    async () => (!bloc ? [] : variantes ? await seancesPrecedentes(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
+    [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
+  );
+  const poidsCorps = seance.contexte.poidsCorporelKg;
+  const proposition = useMemo(() => {
+    if (!bloc || !exercice || !historique) return null;
+    return proposer({
+      historique,
+      plage: plageDuBloc(bloc, !!exercice.enSecondes),
+      nbSeries: bloc.seriesCibles,
+      mode: historique[0]?.[0]?.modeCharge ?? exercice.modeCharge,
+      pas: pasCharge(exercice.equipement),
+      enSecondes: !!exercice.enSecondes,
+      poidsCorporelKg: poidsCorps,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historique, bloc?.id, bloc?.repsCibles, bloc?.seriesCibles, exercice?.modeCharge, exercice?.equipement, exercice?.enSecondes, poidsCorps]);
+  // Référence du préremplissage : la proposition du jour, sinon la dernière fois.
+  const reference = useMemo(() => (proposition ? (proposition.series as Serie[]) : avant), [proposition, avant]);
+  // Au premier passage sur un exercice, on reprend la version de la dernière fois (curl aux haltères la dernière fois → haltères).
+  useEffect(() => {
+    if (!plan || !bloc || !variantes || plan.versionAuto?.includes(bloc.id)) return;
+    const marquer = (varianteId?: string) =>
+      setPlan({ ...plan, versionAuto: [...(plan.versionAuto ?? []), bloc.id], blocs: plan.blocs.map((b) => (b.id === bloc.id ? { ...b, varianteId } : b)) });
+    if (bloc.varianteId || !variantes.length || series.some((s) => s.exerciceId === bloc.exerciceId)) {
+      marquer(bloc.varianteId);
+      return;
+    }
+    void derniereFois(bloc.exerciceId, seance.id).then((d) => {
+      const vid = d[d.length - 1]?.varianteId;
+      marquer(vid && variantes.some((v) => v.id === vid) ? vid : undefined);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan?.actif, bloc?.id, variantes]);
   const faites = bloc ? series.filter((s) => s.exerciceId === bloc.exerciceId) : [];
   const travailFaites = faites.filter((s) => s.type !== 'echauffement');
   const proposerEchauffement = useRequete(echauffementActif);
@@ -221,7 +258,6 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const [rirVisible, setRirVisible] = useState(false);
   const [saisie, setSaisie] = useState<Saisie>();
   const [toast, setToast] = useState<string>();
-  const [reglerRepos, setReglerRepos] = useState(false);
   const [occupe, setOccupe] = useState(false);
   /** Dernière série validée : elle « s'imprime » dans la liste. */
   const [nouvelle, setNouvelle] = useState<string>();
@@ -233,14 +269,14 @@ function SeanceActive({ seance }: { seance: Seance }) {
 
   // Préremplissage à chaque changement d'exercice ou de série.
   useEffect(() => {
-    if (!bloc || !exercices || !avant) return;
+    if (!bloc || !exercices || !avant || !historique || !reference) return;
     if (edition) {
       setSaisie({ chargeKg: edition.chargeKg, reps: edition.reps, dureeSec: edition.dureeSec, hauteur: edition.hauteur, explosif: edition.explosif, rir: edition.rir, type: edition.type, modeCharge: edition.modeCharge, reglagesMachine: edition.reglagesMachine });
       setRirVisible(edition.rir != null);
     } else {
-      setSaisie(preremplir(exercice, bloc, faites, avant, etapesEchauf));
+      setSaisie(preremplir(exercice, bloc, faites, reference, etapesEchauf));
     }
-  }, [bloc?.id, faites.length, avant, exercices, edition?.id, etapesEchauf]);
+  }, [bloc?.id, faites.length, reference, historique, exercices, edition?.id, etapesEchauf]);
 
   const grps = useMemo(() => groupes(plan?.blocs ?? []), [plan?.blocs]);
   if (!plan || !exercices) return null;
@@ -297,14 +333,9 @@ function SeanceActive({ seance }: { seance: Seance }) {
       eclatSur(bouton, { nombre: 30, onde: true });
       const rang = travailFaites.length;
       const serie = await enregistrerSerie(seance.id, bloc, saisie);
-      // Échauffement : on reste sur l'exercice. Repos court entre les étapes ; après la dernière étape
-      // proposée, repos normal du bloc (au moins 2 min) avant la 1re série de travail (avis 10-coach).
+      // Échauffement : on reste sur l'exercice.
       if (serie?.type === 'echauffement') {
         setNouvelle(serie.id);
-        const nbFaits = faites.filter((s) => s.type === 'echauffement').length + 1;
-        const derniere = !!etapesEchauf && nbFaits >= etapesEchauf.length;
-        const duree = derniere ? Math.max(REPOS_APRES_ECHAUFFEMENT_SEC, plan.blocs[grp[0]]?.reposSec ?? 0) : REPOS_ECHAUFFEMENT_SEC;
-        setPlan({ ...plan, reposFin: Date.now() + duree * 1000, reposDuree: duree });
         return;
       }
       if (serie) {
@@ -335,38 +366,21 @@ function SeanceActive({ seance }: { seance: Seance }) {
       if (exercice && saisie.reglagesMachine && saisie.reglagesMachine !== exercice.reglagesMachine) {
         await db.exercices.update(exercice.id, { reglagesMachine: saisie.reglagesMachine, modifieLe: maintenant() });
       }
-      // Suite : superset = exercice suivant du bloc sans repos ; sinon repos, et exercice suivant si la cible est atteinte.
+      // Suite : superset = exercice suivant du bloc ; sinon exercice suivant quand la cible est atteinte.
       const pos = grp.indexOf(plan.actif);
       let actif = plan.actif;
-      let repos = true;
+      let finTour = true;
       if (grp.length > 1 && pos < grp.length - 1) {
         actif = grp[pos + 1];
-        repos = false;
+        finTour = false;
       } else if (grp.length > 1) actif = grp[0];
       const compte = (i: number) => nbFaites(i) + (i === plan.actif ? 1 : 0);
       const fini = grp.every((i) => compte(i) >= (plan.blocs[i].seriesCibles ?? Infinity));
-      if (repos && fini && grps[gi + 1]) actif = grps[gi + 1][0];
-      const duree = plan.blocs[grp[0]].reposSec ?? REPOS_DEFAUT_SEC;
-      setPlan({ ...plan, actif, ...(repos ? { reposFin: Date.now() + duree * 1000, reposDuree: duree } : {}) });
+      if (finTour && fini && grps[gi + 1]) actif = grps[gi + 1][0];
+      if (actif !== plan.actif) setPlan({ ...plan, actif });
     } finally {
       setOccupe(false);
     }
-  };
-
-  // Repos réglé à la main : vaut pour ce bloc jusqu'à la fin de la séance, et pour le repos en cours.
-  const reposBloc = plan.blocs[grp[0]]?.reposSec ?? REPOS_DEFAUT_SEC;
-  const changerRepos = (sec: number) => {
-    const blocs = plan.blocs.map((b, i) => (i === grp[0] ? { ...b, reposSec: sec } : b));
-    const enCours = plan.reposFin && plan.reposFin > Date.now();
-    const debutRepos = enCours ? plan.reposFin! - (plan.reposDuree ?? REPOS_DEFAUT_SEC) * 1000 : 0;
-    setPlan({ ...plan, blocs, ...(enCours ? { reposFin: debutRepos + sec * 1000, reposDuree: sec } : {}) });
-  };
-  const garderRepos = async () => {
-    if (!modele) return;
-    const b = plan.blocs[grp[0]];
-    const blocs = modele.blocs.map((x) => (x.id === b.id ? { ...x, reposSec: b.reposSec } : x));
-    await db.modeles.update(modele.id, { blocs, modifieLe: maintenant() });
-    setReglerRepos(false);
   };
 
   const supprimer = async () => {
@@ -387,7 +401,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   };
 
   // Échauffement proposé : premier exercice ou exercice à la barre, avant la 1re série, jamais imposé.
-  const chargeTravail = bloc && avant ? preremplir(exercice, bloc, travailFaites, avant).chargeKg : undefined;
+  const chargeTravail = bloc && reference ? preremplir(exercice, bloc, travailFaites, reference).chargeKg : undefined;
   const etapesProposees =
     bloc && proposerEchauffement && !edition && !etapesEchauf && !plan.echauffementPasse?.includes(bloc.id)
       ? echauffementAProposer(exercice, gi === 0, faites, chargeTravail)
@@ -472,37 +486,29 @@ function SeanceActive({ seance }: { seance: Seance }) {
               />
             )}
             <div class="sc-nom-exo">{nom(plan.actif)}</div>
-            {!!variantes?.length && (
-              <div class="sc-options" role="group" aria-label="Variante">
-                {[{ id: '', nom: nomStandard(exercice) }, ...variantes].map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    class="sc-option"
-                    aria-pressed={(bloc?.varianteId ?? '') === v.id}
-                    onClick={() => setPlan({ ...plan, blocs: plan.blocs.map((b, i) => (i === plan.actif ? { ...b, varianteId: v.id || undefined } : b)) })}
-                  >
-                    {v.nom.charAt(0).toUpperCase() + v.nom.slice(1)}
-                  </button>
-                ))}
-                <Aide mot="variante" />
-              </div>
+            {versions && exerciceBrut && (
+              <ChoixVersion
+                exercice={exerciceBrut}
+                variantes={variantes!}
+                varianteId={bloc?.varianteId ?? ''}
+                onChange={(id) => setPlan({ ...plan, blocs: plan.blocs.map((b, i) => (i === plan.actif ? { ...b, varianteId: id || undefined } : b)) })}
+              />
             )}
             <div class="sc-attenue">
-              Dernière fois : <b class="sc-num">{avant?.length ? resumeSeries(avant) : '—'}</b>
+              Dernière fois : <b class="sc-num">{avant?.length ? resumeSeries(avant) : 'première fois'}</b>
               {avant && hauteurMax(avant) != null && <> · barre : {hauteurCourte(hauteurMax(avant)!)}</>}
             </div>
+            {proposition && (
+              <div class="sc-attenue sc-propose">
+                Proposé aujourd’hui : <b class="sc-num">{resumeProposition(proposition)}</b>{' '}
+                <Aide libelle="charge proposée" texte={`${proposition.raison} La règle : ${LEXIQUE.chargeProposee.definition.charAt(0).toLowerCase()}${LEXIQUE.chargeProposee.definition.slice(1)}`} />
+              </div>
+            )}
             {cible && (
               <div class="sc-attenue">
                 Cible : <b class="sc-num">{cibleTexte}</b> <Aide mot="cible" />
               </div>
             )}
-            <div class="sc-attenue">
-              Repos entre les séries :{' '}
-              <button type="button" class="sc-lien sc-lien-inline" onClick={() => setReglerRepos(!reglerRepos)} aria-label="Régler la durée du repos">
-                {dureeTexte(reposBloc)} ✎
-              </button>
-            </div>
             {notes.map((n) => (
               <p key={n} class="sc-note">{n}</p>
             ))}
@@ -578,18 +584,6 @@ function SeanceActive({ seance }: { seance: Seance }) {
           </ol>
           {faites.length > 0 && !edition && <p class="sc-attenue">Une erreur ? Touche une série faite pour la corriger ou la supprimer.</p>}
 
-          {plan.reposFin && !edition && (
-            <Repos
-              fin={plan.reposFin}
-              duree={plan.reposDuree ?? REPOS_DEFAUT_SEC}
-              onAjouter={(s) => setPlan({ ...plan, reposFin: plan.reposFin! + s * 1000, reposDuree: (plan.reposDuree ?? REPOS_DEFAUT_SEC) + s })}
-              onPasser={() => setPlan({ ...plan, reposFin: undefined })}
-              onRegler={() => setReglerRepos(!reglerRepos)}
-            />
-          )}
-          {reglerRepos && (
-            <ChoixRepos valeur={reposBloc} onChange={changerRepos} onGarder={modele ? garderRepos : undefined} onFermer={() => setReglerRepos(false)} />
-          )}
 
           {saisie && (
             <>

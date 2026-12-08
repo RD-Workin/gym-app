@@ -229,6 +229,7 @@ button.ui-element:active { background: var(--c-surface-2); }
   font-weight: 700;
   padding: 0;
 }
+.ui-stepper-valeur input.long { font-size: var(--t-xl); } /* « 62,5 », « 102,5 » : tient dans le stepper en 2 colonnes */
 .ui-stepper-valeur input:focus-visible { outline: none; color: var(--c-action); }
 .ui-stepper-unite {
   margin-top: 2px;

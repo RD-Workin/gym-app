@@ -123,7 +123,7 @@ export function EtapesDemarrage() {
         <b>Prépare ta séance.</b> Compose-la avec l'aide de l'app (elle te propose les exercices un par un), ou prends une séance type prête (Push, Pull, Jambes… et deux bonus pour la maison ou le parc) et modifie-la à ton goût.
       </li>
       <li>
-        <b>Note chaque série.</b> Règle le poids et les répétitions avec + et −, puis « Valider la série ». Le minuteur de repos démarre tout seul.
+        <b>Note chaque série.</b> Règle le poids et les répétitions avec + et −, puis « Valider la série ».
       </li>
       <li>
         <b>Regarde tes progrès.</b> Après ta première séance, l'onglet Progrès montre tes courbes et tes records.

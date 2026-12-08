@@ -47,15 +47,16 @@ describe('avis sur une séance type', () => {
     expect(a.remarques.some((r) => r.texte.startsWith('Place Développé couché avant Pec fly'))).toBe(true);
   });
 
-  it('repos court sur un gros exercice', () => {
+  it('le repos ne compte plus dans l’avis', () => {
     const a = analyserModele('Push', [bloc('dc', 4, '8', 60), bloc('shoulder-press'), bloc('extension-poulie')], parId);
-    expect(a.remarques.some((r) => /Repos court sur Développé couché/.test(r.texte))).toBe(true);
+    expect(a.remarques.some((r) => /Repos/.test(r.texte))).toBe(false);
   });
 
-  it('durée : un repos par tour en superset', () => {
+  it('durée : installation + temps par série (mesuré, sinon 2 min 30), repos réglé ignoré', () => {
     const a = { ...bloc('pec-fly', 3, '10', 90), supersetId: 's' };
-    const b = { ...bloc('extension-poulie', 3, '10', 90), supersetId: 's' };
-    expect(dureeEstimeeSec([a, b])).toBe(2 * 60 + 3 * 40 + 3 * (40 + 90));
+    const b = { ...bloc('extension-poulie', 3, '10', 30), supersetId: 's' };
+    expect(dureeEstimeeSec([a, b])).toBe(2 * 60 + 6 * 150);
+    expect(dureeEstimeeSec([a, b], 100)).toBe(2 * 60 + 6 * 100);
   });
 
   it.each(MODELES_DEPART.map((m) => [m.nom, m]))('séance type %s : adaptée, tous les muscles clés, 1 h 20 au plus (10-coach)', (_, m) => {

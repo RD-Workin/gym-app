@@ -1,6 +1,7 @@
 // Fiche exercice : créer, modifier, masquer, variantes. Propriétaire : 03-exercices.
 // Courbe, records et historique : composant de 05-progression.
 import { sembleTraction, suitHauteur } from '../../core/hauteur';
+import { MATERIELS_POSSIBLES, PRISES_POSSIBLES, majuscule, materielsParDefaut, prisesParDefaut } from '../../core/variantes';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useRequete } from '../../core/requetes';
 import { lien, naviguer } from '../../core/router';
@@ -62,8 +63,8 @@ function FicheExercice({ id }: { id: string }) {
   useEffect(() => () => urlPhoto && URL.revokeObjectURL(urlPhoto), [urlPhoto]);
   useEffect(() => {
     if (ex && !modifie) {
-      const { nom, equipement, modeCharge, groupesMusculaires, reglagesMachine, note, enSecondes, suiviHauteur } = ex;
-      setB({ nom, equipement, modeCharge, groupesMusculaires, reglagesMachine, note, enSecondes, suiviHauteur });
+      const { nom, equipement, modeCharge, groupesMusculaires, reglagesMachine, note, enSecondes, suiviHauteur, materiels, prises } = ex;
+      setB({ nom, equipement, modeCharge, groupesMusculaires, reglagesMachine, note, enSecondes, suiviHauteur, materiels, prises });
     }
   }, [ex?.modifieLe]);
 
@@ -134,7 +135,7 @@ function FicheExercice({ id }: { id: string }) {
         <details class="ex-modifier">
           <summary>
             <span>Modifier l'exercice</span>
-            <span class="ui-attenue">Nom, matériel, reps ou secondes, muscles, réglage machine, photo, variantes</span>
+            <span class="ui-attenue">Nom, matériel, prises, reps ou secondes, muscles, réglage machine, photo, variantes</span>
           </summary>
           <div class="ui-pile">
             {formulaire()}
@@ -213,6 +214,45 @@ function FicheExercice({ id }: { id: string }) {
               <button type="button" class="ex-filtre" aria-pressed={!suitHauteur(b)} onClick={() => maj({ suiviHauteur: sembleTraction(b.nom) ? false : undefined })}>
                 Non
               </button>
+            </div>
+          </div>
+        )}
+        {b.equipement !== 'poids_du_corps' && (
+          <div class="ex-champ">
+            <span class="ui-surtitre">
+              Matériel à choisir en séance <Aide texte="Coche les matériels avec lesquels tu fais cet exercice (ex. curl aux haltères, à la barre ou à la poulie). En séance, tu choisis le jour même ; chaque matériel a ses propres records." libelle="Matériels à choisir en séance" />
+            </span>
+            <div class="ui-ligne" style={{ flexWrap: 'wrap', gap: 'var(--e-2)' }} role="group" aria-label="Matériels à choisir en séance">
+              {MATERIELS_POSSIBLES.map((m) => {
+                const l = b.materiels ?? materielsParDefaut(b.nom);
+                const std = m === b.equipement;
+                const actif = std || l.includes(m);
+                return (
+                  <button key={m} type="button" class="ex-filtre" disabled={std} aria-pressed={actif} onClick={() => maj({ materiels: actif ? l.filter((x) => x !== m) : [...l, m] })}>
+                    {EQUIPEMENTS[m]}
+                    {std ? ' (habituel)' : ''}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {b.equipement !== 'poids_du_corps' && (
+          <div class="ex-champ">
+            <span class="ui-surtitre">
+              Prises à choisir en séance <Aide texte="La première cochée est ta prise habituelle (ex. curl : supination). Chaque prise a ses propres records." libelle="Prises à choisir en séance" />
+            </span>
+            <div class="ui-ligne" style={{ flexWrap: 'wrap', gap: 'var(--e-2)' }} role="group" aria-label="Prises à choisir en séance">
+              {PRISES_POSSIBLES.map((p) => {
+                const l = b.prises ?? prisesParDefaut(b.nom);
+                const actif = l.includes(p);
+                return (
+                  <button key={p} type="button" class="ex-filtre" aria-pressed={actif} onClick={() => maj({ prises: actif ? l.filter((x) => x !== p) : [...l, p] })}>
+                    {majuscule(p)}
+                    {l[0] === p && l.length > 1 ? ' (habituelle)' : ''}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

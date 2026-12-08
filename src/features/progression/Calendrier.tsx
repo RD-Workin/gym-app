@@ -1,10 +1,13 @@
 // Calendrier du mois : chaque jour d'entraînement, coloré selon les progrès de la séance. Propriétaire : 05-progression.
+import { dureeSeanceSec } from '../seance/logique';
 import { useMemo, useState } from 'preact/hooks';
 import { Aide, Carte, ElementListe, Liste, Puce } from '../../ui';
 import { db } from '../../core/db';
 import { useRequete } from '../../core/requetes';
-import type { Id, Seance } from '../../core/types';
-import { jourLocal, joursDuMois, nombre, progresParSeance, resumeSeance, type ProgresSeance } from './calculs';
+import type { Id, Seance, Serie } from '../../core/types';
+import { jourLocal, joursDuMois, kg, nombre, pointsExercice, progresParSeance, resumeSeance, type ProgresSeance } from './calculs';
+import { meilleureDeSeance, seanceDuMemeTypeAvant, type MeilleureSerie } from './analyse';
+import { fmtDuree, signeLest } from '../../core/calculs';
 import type { DonneesProgression } from './donnees';
 
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -19,9 +22,10 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
   const auj = new Date();
   const [mois, setMois] = useState({ a: auj.getFullYear(), m: auj.getMonth() });
   const [jour, setJour] = useState<string | null>(null);
+  const [type, setType] = useState('toutes');
   const modeles = useRequete(async () => new Map((await db.modeles.toArray()).map((m) => [m.id, m.nom])));
 
-  const { progres, resumes, parJour } = useMemo(() => {
+  const { progres, resumes, parJour, parSeance } = useMemo(() => {
     const parSeance = new Map<Id, typeof d.series>();
     for (const s of d.series) {
       const l = parSeance.get(s.seanceId) ?? [];
@@ -35,13 +39,31 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
       parJour.set(j, [...(parJour.get(j) ?? []), s]);
     }
     const resumes = new Map([...parSeance].map(([id, l]) => [id, resumeSeance(l, d.poids.get(id))]));
-    return { progres: progresParSeance(d.series, d.seancesParId, d.poids), resumes, parJour };
+    return { progres: progresParSeance(d.series, d.seancesParId, d.poids), resumes, parJour, parSeance };
   }, [d]);
+
+  // Type de séance (nom du modèle : Push, Pull, Jambes… ; séance libre sinon) : les 5 plus fréquents.
+  const nomSeance = (s: Seance) => (s.modeleId && modeles?.get(s.modeleId)) || 'Séance libre';
+  const types = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const l of parJour.values()) for (const s of l) n.set(nomSeance(s), (n.get(nomSeance(s)) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t]) => t);
+  }, [parJour, modeles]);
+  const typeActif = types.includes(type) ? type : 'toutes';
+  const parJourFiltre = useMemo(() => {
+    if (typeActif === 'toutes') return parJour;
+    const m = new Map<string, Seance[]>();
+    for (const [j, l] of parJour) {
+      const f = l.filter((s) => nomSeance(s) === typeActif);
+      if (f.length) m.set(j, f);
+    }
+    return m;
+  }, [parJour, typeActif, modeles]);
 
   const cases = joursDuMois(mois.a, mois.m);
   const prefixe = `${mois.a}-${String(mois.m + 1).padStart(2, '0')}-`;
-  const duMois = [...parJour].filter(([j]) => j.startsWith(prefixe)).flatMap(([, l]) => l);
-  const liste = jour ? (parJour.get(jour) ?? []) : duMois;
+  const duMois = [...parJourFiltre].filter(([j]) => j.startsWith(prefixe)).flatMap(([, l]) => l);
+  const liste = jour ? (parJourFiltre.get(jour) ?? []) : duMois;
   const nbProgres = duMois.filter((s) => etatSeance(progres.get(s.id)) !== 'faite').length;
   const nbRecords = duMois.reduce((t, s) => t + (progres.get(s.id)?.records ?? 0), 0);
   const estMoisCourant = mois.a === auj.getFullYear() && mois.m === auj.getMonth();
@@ -55,6 +77,15 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
 
   return (
     <div class="ui-pile">
+      {types.length > 1 && (
+        <div class="prog-puces" role="group" aria-label="Type de séance">
+          {['toutes', ...types].map((t) => (
+            <button key={t} type="button" class="prog-puce" aria-pressed={t === typeActif} onClick={() => { setType(t); setJour(null); }}>
+              {t === 'toutes' ? 'Toutes' : t}
+            </button>
+          ))}
+        </div>
+      )}
       <Carte>
         <div class="cal-entete">
           <button type="button" class="cal-nav" onClick={() => changerMois(-1)} aria-label="Mois précédent">
@@ -74,7 +105,7 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
           {cases.map((c, i) => {
             if (!c) return <span key={i} />;
             const j = jourLocal(c);
-            const seances = parJour.get(j);
+            const seances = parJourFiltre.get(j);
             const classes = ['cal-jour', j === aujourdhui ? 'auj' : '', j > aujourdhui ? 'futur' : '', jour === j ? 'choisi' : ''];
             if (!seances)
               return (
@@ -125,7 +156,9 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
             {liste.map((s) => {
               const p = progres.get(s.id);
               const r = resumes.get(s.id);
-              const duree = s.fin ? Math.round((new Date(s.fin).getTime() - new Date(s.debut).getTime()) / 6e4) : null;
+              // Durée : de la première à la dernière série notée (04, dureeSeanceSec).
+              const sec = dureeSeanceSec(parSeance.get(s.id) ?? []);
+              const duree = sec != null ? Math.round(sec / 60) : null;
               return (
                 <ElementListe
                   key={s.id}
@@ -145,6 +178,7 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
               );
             })}
           </Liste>
+          {jour && liste.map((s) => <DetailJour key={s.id} seance={s} series={parSeance.get(s.id) ?? []} d={d} />)}
           {jour && (
             <button type="button" class="cal-tout" onClick={() => setJour(null)}>
               Voir tout le mois
@@ -171,4 +205,74 @@ function PhraseProgres({ p }: { p?: ProgresSeance }) {
       ) : null}
     </>
   );
+}
+
+/**
+ * Détail d'une séance du jour choisi : chaque exercice, sa meilleure série, et la même chose
+ * 1, 3 ou 6 mois plus tôt (dernière séance du même type à cette époque) pour voir le chemin parcouru.
+ */
+function DetailJour({ seance, series, d }: { seance: Seance; series: Serie[]; d: DonneesProgression }) {
+  const [recul, setRecul] = useState(3);
+  const poids = d.poids.get(seance.id);
+  const lignes = useMemo(() => {
+    const parCle = new Map<string, Serie[]>();
+    for (const s of [...series].sort((a, b) => a.ordre - b.ordre)) {
+      if (s.type === 'echauffement') continue;
+      const k = `${s.exerciceId}|${s.varianteId ?? ''}`;
+      parCle.set(k, [...(parCle.get(k) ?? []), s]);
+    }
+    return [...parCle].map(([k, l]) => {
+      const exerciceId = l[0].exerciceId;
+      const pts = pointsExercice(d.series, d.seancesParId, d.poids, exerciceId, l[0].varianteId ?? null);
+      return { k, nom: d.exercices.get(exerciceId)?.nom ?? 'Exercice', pts, maintenant: meilleureDeSeance(l, poids) };
+    });
+  }, [series, d]);
+  const comparaisons = lignes.flatMap((l) => {
+    if (!l.maintenant) return [];
+    const avant = seanceDuMemeTypeAvant(l.pts, l.maintenant.zone, seance.debut, recul);
+    const m = avant && meilleureDeSeance(avant.series, avant.poidsKg);
+    return m ? [{ ...l, avant: m, date: avant!.date }] : [];
+  });
+  const fmt = (m: MeilleureSerie) => (m.tenu ? fmtDuree(m.valeur) : libelleSerieCourte(m.serie));
+  return (
+    <Carte>
+      <span class="prog-carte-titre">Comparer avec avant</span>
+      <div class="cal-reculs" role="group" aria-label="Combien de temps avant">
+          {[1, 3, 6].map((n) => (
+            <button key={n} type="button" class="prog-puce" aria-pressed={n === recul} onClick={() => setRecul(n)}>
+              {n} mois
+            </button>
+          ))}
+      </div>
+      {comparaisons.length === 0 ? (
+        <p class="ui-attenue cal-vide">Tu ne faisais pas encore ces exercices il y a {recul} mois.</p>
+      ) : (
+        <ul class="cal-avant anim-cascade">
+          {comparaisons.map((c) => {
+            const gain = c.maintenant!.valeur - c.avant.valeur;
+            const seuil = c.avant.tenu ? 1 : 0.5;
+            return (
+              <li key={c.k}>
+                <span class="cal-avant-nom">{c.nom}</span>
+                <span class={`ui-chiffre cal-avant-gain${gain >= seuil ? ' prog-vert' : ''}`}>
+                  {Math.abs(gain) < seuil ? '=' : `${gain > 0 ? '+' : '−'}${c.avant.tenu ? fmtDuree(Math.abs(gain)) : kg(Math.abs(gain))}`}
+                </span>
+                <span class="ui-attenue cal-avant-detail">
+                  {dateCourteAn(c.date)} : {fmt(c.avant)} → <span class="cal-avant-apres">{fmt(c.maintenant!)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p class="prog-note ui-attenue">Écart de force estimée entre ta meilleure série d'alors et celle de ce jour, sur des séances du même type (Force avec Force, Masse avec Masse).</p>
+    </Carte>
+  );
+}
+
+const dateCourteAn = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' });
+function libelleSerieCourte(s: Serie): string {
+  const c = s.chargeKg ?? 0;
+  const charge = s.modeCharge === 'sans_charge' ? 'PDC' : s.modeCharge === 'lest' ? `${signeLest(c)}${kg(c)}` : `${kg(c)}${s.modeCharge === 'par_main' ? '/main' : ''}`;
+  return `${charge} × ${s.reps}`;
 }

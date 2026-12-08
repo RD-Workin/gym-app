@@ -75,3 +75,96 @@
 .cal-progres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .cal-vide { margin: 0; text-align: center; }
 .cal-tout { justify-self: start; min-height: var(--cible); border: 0; background: none; padding: 0; color: var(--c-action); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ---------- 12-progres : zones, tendance, records par plage, dynamisme ---------- */
+.prog { --z-force: #f472b6; /* rose : pas l’orange des actions (relecture 11) */ --z-masse: #5fa8ff; --z-endurance: #b48cff; }
+.prog-pt-force { fill: var(--z-force); }
+.prog-pt-masse { fill: var(--z-masse); }
+.prog-pt-endurance { fill: var(--z-endurance); }
+.prog-pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.prog-pastille.prog-zone-force { background: var(--z-force); }
+.prog-pastille.prog-zone-masse { background: var(--z-masse); }
+.prog-pastille.prog-zone-endurance { background: var(--z-endurance); }
+.prog-zone { font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.prog-zone.prog-zone-force { color: var(--z-force); }
+.prog-zone.prog-zone-masse { color: var(--z-masse); }
+.prog-zone.prog-zone-endurance { color: var(--z-endurance); }
+.prog-puces { align-items: center; }
+.prog-sous-titre { font-size: var(--t-xs); display: block; margin-top: 2px; }
+.prog-manque { font-size: var(--t-xs); max-width: 9.5em; text-align: right; }
+.prog-evo { display: inline-flex; }
+.prog-reprise { margin: 0; font-size: var(--t-sm); color: var(--c-progres); }
+.prog-bulle-detail { display: block; margin-top: 2px; }
+.prog-bulle-note { display: block; font-size: var(--t-xs); }
+.prog-courbe svg { aspect-ratio: 340 / 170; }
+
+/* Records par plage de reps : une case par plage, la plus récente (ce mois-ci) en or. */
+.prog-plages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-2); }
+.prog-plages li { display: grid; gap: 2px; padding: 10px; border-radius: var(--r-md); background: var(--c-surface); position: relative; }
+.prog-plage-reps { font-size: var(--t-xs); color: var(--c-attenue); font-weight: 600; }
+.prog-plage-val { font-size: var(--t-md); font-weight: 800; line-height: 1.15; }
+.prog-plage-date { font-size: 11px; }
+.prog-plage-recente { box-shadow: inset 0 0 0 1.5px var(--c-record); }
+.prog-plage-recente .prog-plage-val { color: var(--c-record); }
+
+/* Courbe : trait qui se dessine, aire puis points qui apparaissent ; record jamais vu : point qui grossit + onde. */
+.prog-trace { stroke-dasharray: 1; animation: prog-dessin 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes prog-dessin { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.prog-aire { animation: prog-apparait 320ms ease-out 240ms both; }
+.prog-points { animation: prog-apparait 240ms ease-out 200ms both; }
+@keyframes prog-apparait { from { opacity: 0; } }
+.prog-fondu { animation: prog-fondu 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes prog-fondu { from { opacity: 0; transform: translateY(4px); } }
+.prog-pt-nouveau, .prog-onde { transform-box: fill-box; transform-origin: center; }
+.prog-pt-nouveau { animation: prog-grossit 380ms cubic-bezier(0.2, 1.4, 0.4, 1) 520ms both; }
+@keyframes prog-grossit { from { transform: scale(0); } 60% { transform: scale(1.8); } to { transform: scale(1); } }
+.prog-onde { opacity: 0; animation: prog-onde 480ms cubic-bezier(0.22, 1, 0.36, 1) 700ms 2 both; }
+@keyframes prog-onde { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .prog-trace, .prog-aire, .prog-points, .prog-pt-nouveau, .prog-onde { animation: none; stroke-dasharray: none; }
+  .prog-fondu { animation: prog-apparait 120ms linear both; }
+}
+.prog-entete { align-items: flex-start; gap: var(--e-2); }
+.prog-entete > div:first-child { flex: 1; min-width: 0; }
+.prog-entete .ui-surtitre { white-space: nowrap; }
+
+/* Résumé */
+.prog-verdict { display: grid; gap: 4px; padding: 18px; border-radius: var(--r-md); background: linear-gradient(160deg, #16261f 0%, var(--c-surface) 65%); }
+.prog-verdict-ligne { display: flex; align-items: baseline; gap: 10px; }
+.prog-verdict-chiffre { font-size: 48px; font-weight: 800; line-height: 1; }
+.prog-verdict-mot { font-size: var(--t-lg); font-weight: 700; }
+.prog-verdict-texte { margin: 0; font-size: var(--t-sm); color: var(--c-attenue); }
+.prog-tuile-or > .ui-carte { height: 100%; box-shadow: inset 0 0 0 1.5px var(--c-record); }
+.prog-carte-titre { font-weight: 700; }
+.prog-petit { font-size: var(--t-xs); }
+.prog-muscles { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.prog-muscles button { width: 100%; min-height: 40px; display: grid; grid-template-columns: 6.5em 1fr 2.6em; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.prog-muscles .prog-groupe-val { text-align: right; font-weight: 700; }
+.prog-jauge-bande { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, transparent 41.67%, rgba(61, 220, 151, 0.16) 41.67%, rgba(61, 220, 151, 0.16) 83.33%, transparent 83.33%), var(--c-surface-2); }
+.prog-jauge-rempli { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transform-origin: left; animation: prog-jauge 420ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
+.prog-jauge-rempli.peu { background: #5fa8ff; }
+.prog-jauge-rempli.rentable { background: #8fd6b6; }
+.prog-jauge-rempli.cible { background: var(--c-progres); }
+.prog-jauge-rempli.beaucoup { background: var(--c-alerte); }
+@keyframes prog-jauge { from { transform: scaleX(0); } }
+.prog-spark { display: inline-block; width: 56px; height: 24px; flex: none; }
+.prog-spark path { stroke: var(--c-attenue); }
+.prog-spark-progres path { stroke: var(--c-progres); }
+.prog-spark-alerte path { stroke: var(--c-alerte); }
+.prog-fin-ex { display: grid; justify-items: end; gap: 2px; min-width: 4.5em; }
+.prog-recherche { display: grid; gap: 4px; font-size: var(--t-sm); }
+.prog-recherche input { min-height: var(--cible); border-radius: 12px; border: 1px solid var(--c-trait); background: var(--c-surface); color: var(--c-texte); padding: 0 14px; font: inherit; font-size: 16px; }
+.prog-tri { align-items: center; font-size: var(--t-sm); }
+
+/* Calendrier : « le même type de séance, avant » */
+.cal-reculs { display: flex; gap: 6px; }
+.cal-reculs .prog-puce { min-height: 32px; padding: 0 10px; }
+.cal-avant { list-style: none; margin: 0; padding: 0; display: grid; }
+.cal-avant li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--c-surface-2); }
+.cal-avant-nom { font-weight: 700; }
+.cal-avant-gain { font-size: var(--t-lg); font-weight: 800; }
+.cal-avant-detail { grid-column: 1 / -1; font-size: var(--t-sm); }
+.cal-avant-apres { color: var(--c-texte); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .prog-jauge-rempli { animation: none; } }
+.prog-poids-manquant { display: block; margin: 2px 0 0; font-size: var(--t-xs); color: var(--c-alerte); }

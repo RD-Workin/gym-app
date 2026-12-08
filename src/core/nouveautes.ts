@@ -9,6 +9,30 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 18,
+    date: '2026-12-08',
+    points: [
+      'Le minuteur de repos disparaît : entre deux séries, tu récupères à ton rythme, puis tu valides la série suivante quand tu veux.',
+      'La durée d’une séance se compte de ta première à ta dernière série notée. La durée estimée d’une séance type se base sur ton temps habituel entre deux séries.',
+    ],
+  },
+  {
+    numero: 17,
+    date: '2026-12-08',
+    points: [
+      'En séance, l’app propose la charge et les reps du jour pour chaque exercice (« Proposé aujourd’hui »), d’après tes dernières séances : quand tu as atteint le haut de la plage de reps sur toutes les séries, la charge monte d’un cran ; sinon tu gardes la charge et vises une rep de plus. Sans cible (séance libre) : la charge monte dès 3 séries aux mêmes reps, ou après deux séances identiques. Les séries sont préremplies, tu peux tout changer.',
+      'Tu alternes séances de force et de masse ? La proposition ne compare qu’aux séances du même objectif.',
+    ],
+  },
+  {
+    numero: 16,
+    date: '2026-12-02',
+    points: [
+      'Précise comment tu fais l’exercice, sous son nom en séance et dans « Noter une perf » : le matériel (haltères, barre, poulie, machine) pour les curls, élévations, écartés, triceps… ; la prise (supination, marteau, pronation) pour les curls ; une variante comme « Pause sur les pecs » au développé couché, ou la tienne avec « + Autre ».',
+      'Chaque version a sa « dernière fois », ses courbes et ses records : tu ne compares que ce qui est comparable. La prochaine fois, l’app reprend la version de la dernière fois.',
+    ],
+  },
+  {
     numero: 15,
     date: '2026-11-26',
     points: [

@@ -8,22 +8,20 @@ import { suitHauteur } from '../../core/hauteur';
 import type { BlocModele, Exercice, Id, Modele, ModeCharge, Seance, Serie, TypeSerie } from '../../core/types';
 import { remplirContexte } from '../contexte/contexte';
 
-/** État de l'écran gardé dans `reglages` (clé ci-dessous) : plan, exercice affiché, repos. */
+/** État de l'écran gardé dans `reglages` (clé ci-dessous) : plan, exercice affiché. */
 export interface PlanSeance {
   seanceId: Id;
   blocs: BlocModele[];
   actif: number;
-  /** Fin du repos en ms (Date.now()). */
-  reposFin?: number;
-  reposDuree?: number;
   /** Échauffement accepté pour un bloc : séries à faire avant les séries de travail. */
   echauffement?: { blocId: Id; etapes: EtapeEchauffement[] };
   /** Blocs dont l'échauffement proposé a été passé (ou fini) : on ne le repropose pas. */
   echauffementPasse?: Id[];
+  /** Blocs dont la version (matériel, prise, variante) a été reprise de la dernière fois. */
+  versionAuto?: Id[];
 }
 
 export const CLE_PLAN = 'seance.plan';
-export const REPOS_DEFAUT_SEC = 90;
 
 export async function lirePlan(seance: Seance): Promise<PlanSeance> {
   const r = await db.reglages.get(CLE_PLAN);
@@ -247,19 +245,44 @@ export const dureeTexte = (sec: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 };
 
-/* ---- Repos selon l'objectif (valeurs à valider par 10-coach) ---- */
+/* ---- Durées : d'après les heures où les séries sont notées (l'app ne gère pas le repos) ---- */
+/** Durée d'une séance en secondes : de la première à la dernière série notée. `undefined` avec moins de 2 séries. */
+export function dureeSeanceSec(series: Pick<Serie, 'faiteLe'>[]): number | undefined {
+  if (series.length < 2) return undefined;
+  const t = series.map((s) => new Date(s.faiteLe).getTime());
+  return Math.round((Math.max(...t) - Math.min(...t)) / 1000);
+}
+
+/** Écart médian entre deux séries notées à la suite (20 s à 10 min : au-delà, c'est une pause ou un oubli). */
+export function ecartMedianSec(seances: Pick<Serie, 'faiteLe'>[][]): number | undefined {
+  const ecarts: number[] = [];
+  for (const l of seances) {
+    const t = l.map((s) => new Date(s.faiteLe).getTime()).sort((a, b) => a - b);
+    for (let i = 1; i < t.length; i++) {
+      const e = (t[i] - t[i - 1]) / 1000;
+      if (e >= 20 && e <= 600) ecarts.push(e);
+    }
+  }
+  if (ecarts.length < 10) return undefined;
+  ecarts.sort((a, b) => a - b);
+  return Math.round(ecarts[Math.floor(ecarts.length / 2)]);
+}
+
+/** Ton temps habituel par série, mesuré sur tes 10 dernières séances terminées. */
+export async function tempsParSerieSec(): Promise<number | undefined> {
+  const seances = await db.seances.orderBy('debut').reverse().filter((s) => !!s.fin).limit(10).toArray();
+  const listes = await Promise.all(seances.map((s) => db.series.where('seanceId').equals(s.id).toArray()));
+  return ecartMedianSec(listes);
+}
+
+/* ---- Objectifs : plages de reps (10-coach). Le repos n'est plus géré par l'app (demande de Romain, 2026-12-08). ---- */
 export type Objectif = 'force' | 'hypertrophie' | 'endurance';
-export const OBJECTIFS: Record<Objectif, { libelle: string; reposSec: number; plage: string; reps: string }> = {
-  force: { libelle: 'Force', reposSec: 180, plage: '3 à 5 min', reps: '1-6' },
+export const OBJECTIFS: Record<Objectif, { libelle: string; reps: string }> = {
+  force: { libelle: 'Force', reps: '1-6' },
   // 10-coach (revue 2026-11-03) : 6-12 en pratique, 5-30 près de l'échec marchent aussi (Schoenfeld 2021, ACSM 2026) ;
-  // ≥ 2 min sur les polyarticulaires, 1 min 30 sur l'isolation (Singer 2024).
-  hypertrophie: { libelle: 'Hypertrophie', reposSec: 120, plage: '1 min 30 à 3 min', reps: '6-12' },
-  endurance: { libelle: 'Endurance', reposSec: 45, plage: '30 à 60 s', reps: '15-20' },
+  hypertrophie: { libelle: 'Hypertrophie', reps: '6-12' },
+  endurance: { libelle: 'Endurance', reps: '15-20' },
 };
-/** Durées proposées en un tap (secondes). */
-export const REPOS_RAPIDES = [45, 60, 90, 120, 180, 240];
-/** Objectif le plus proche d'une durée de repos. */
-export const objectifDepuisRepos = (sec?: number): Objectif => (sec == null ? 'hypertrophie' : sec >= 180 ? 'force' : sec <= 60 ? 'endurance' : 'hypertrophie');
 
 /**
  * Progrès d'une série de travail par rapport à la série de même rang la dernière fois (bulle « Strava »).
@@ -305,10 +328,6 @@ export const ECHAUFFEMENT: { pourcentage: number; reps: number }[] = [
   { pourcentage: 0.6, reps: 5 },
   { pourcentage: 0.8, reps: 3 },
 ];
-/** Repos court entre deux séries d'échauffement. */
-export const REPOS_ECHAUFFEMENT_SEC = 60;
-/** Après la dernière étape d'échauffement : au moins 2 min, ou le repos du bloc s'il est plus long. */
-export const REPOS_APRES_ECHAUFFEMENT_SEC = 120;
 /** Charge de travail sous laquelle on ne propose rien (une série légère suffit, l'utilisateur la fait de lui-même). */
 const CHARGE_MIN_ECHAUFFEMENT = 20;
 const BARRE_VIDE_KG = 20;

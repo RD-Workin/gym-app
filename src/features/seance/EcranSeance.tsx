@@ -11,7 +11,7 @@ import { useRequete } from '../../core/requetes';
 import { BandeauContexte } from '../contexte/BandeauContexte';
 import { creerModeleDepuisSeance } from '../modeles/modeles';
 import { construireResumeUneSeance, copierResume } from '../donnees/exporter';
-import { corrigerSeriesExercice, dureeTexte, groupes, pasCharge, resumeSeries, supprimerSeance } from './logique';
+import { corrigerSeriesExercice, dureeSeanceSec, dureeTexte, groupes, pasCharge, resumeSeries, supprimerSeance } from './logique';
 import { EditeurLignes } from '../saisie/EditeurLignes';
 import { HauteursSeries } from './HauteursSeries';
 import { nomStandard } from '../../core/variantes';
@@ -60,7 +60,8 @@ export function EcranSeance({ id }: { id: string }) {
   for (const s of series) if (!ordre.includes(s.exerciceId)) ordre.push(s.exerciceId);
   const blocs = ordre.map((exId) => ({ exId, supersetId: series.find((s) => s.exerciceId === exId)?.supersetId }));
   const grps = groupes(blocs.map((b) => ({ id: b.exId, exerciceId: b.exId, supersetId: b.supersetId })));
-  const duree = seance.fin ? (new Date(seance.fin).getTime() - new Date(seance.debut).getTime()) / 1000 : undefined;
+  // Durée = de la première à la dernière série notée (demande de Romain : pas de minuteur de repos, juste les heures d'encodage).
+  const duree = dureeSeanceSec(series);
 
   const modeleDepuis = async () => {
     const nom = prompt('Nom du modèle', modele?.nom ? `${modele.nom} (bis)` : 'Ma séance');

@@ -17,12 +17,19 @@ import { EditeurLignes, ligneActive } from './EditeurLignes';
 import { depuisDerniereFois, maxProjete, resumeLignes, suggererCharge, unRmRecent } from './suggestion';
 import './saisie.css';
 import { suitHauteur } from '../../core/hauteur';
-import { nomStandard } from '../../core/variantes';
+import { aDesVersions, exerciceEnVersion } from '../../core/variantes';
+import { ChoixVersion } from './ChoixVersion';
 
 const pasCharge = (e: Exercice) => (e.equipement === 'barre' || e.equipement === 'machine' || e.equipement === 'poulie' ? 2.5 : e.modeCharge === 'par_main' ? 1 : 1.25);
 
-export function SaisieRapide({ exercice, variantes, d }: { exercice: Exercice; variantes: Variante[]; d: DonneesProgression }) {
-  const [varianteId, setVarianteId] = useState<Id | ''>('');
+export function SaisieRapide({ exercice: exerciceBrut, variantes, d }: { exercice: Exercice; variantes: Variante[]; d: DonneesProgression }) {
+  // Version (matériel, prise, variante) : celle de la dernière fois, sinon la standard.
+  const [varianteId, setVarianteId] = useState<Id | ''>(() => {
+    let dernier: { faiteLe: string; varianteId?: Id } | undefined;
+    for (const s of d.series) if (s.exerciceId === exerciceBrut.id && s.type !== 'echauffement' && (!dernier || s.faiteLe > dernier.faiteLe)) dernier = s;
+    return dernier?.varianteId && variantes.some((v) => v.id === dernier!.varianteId) ? dernier.varianteId : '';
+  });
+  const exercice = useMemo(() => exerciceEnVersion(exerciceBrut, variantes.find((v) => v.id === varianteId)), [exerciceBrut, variantes, varianteId]);
   // Avec des variantes (dips barre droite…), la dernière fois est celle de la variante choisie.
   // Résultat marqué de sa variante : on n'utilise pas celui d'avant le changement de variante.
   const requeteAvant = useRequete(
@@ -267,14 +274,8 @@ export function SaisieRapide({ exercice, variantes, d }: { exercice: Exercice; v
           </div>
         )}
 
-        {variantes.length > 0 && !correction && (
-          <div class="prog-puces" role="group" aria-label="Variante">
-            {[{ id: '', nom: nomStandard(exercice) }, ...variantes].map((v) => (
-              <button key={v.id} type="button" class="prog-puce" aria-pressed={varianteId === v.id} onClick={() => setVarianteId(v.id)}>
-                {v.nom.charAt(0).toUpperCase() + v.nom.slice(1)}
-              </button>
-            ))}
-          </div>
+        {!correction && (variantes.length > 0 || aDesVersions(exerciceBrut, variantes)) && (
+          <ChoixVersion exercice={exerciceBrut} variantes={variantes} varianteId={varianteId} onChange={setVarianteId} />
         )}
 
         <EditeurLignes hauteur={trac} lignes={lignes} setLignes={setLignes} sel={i} setSel={setSel} modeCharge={modeCharge} tenu={tenu} pas={pas} poidsCorporelKg={poidsActuel} />

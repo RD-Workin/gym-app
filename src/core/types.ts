@@ -28,13 +28,22 @@ export interface Exercice extends Horodatage {
   enSecondes?: boolean;
   /** Noter la hauteur atteinte et l'explosivité (tractions…). Absent = d'après le nom (`suitHauteur`, core/hauteur.ts). Non indexé. */
   suiviHauteur?: boolean;
+  /** Matériels proposés comme versions (curl : barre, haltères, poulie, machine). Absent = d'après le nom (core/variantes.ts). Non indexé. */
+  materiels?: Equipement[];
+  /** Prises proposées, la première = standard (curl : supination, marteau, pronation). Absent = d'après le nom. Non indexé. */
+  prises?: string[];
   archive: boolean;
 }
 
 export interface Variante extends Horodatage {
   id: Id;
   exerciceId: Id;
+  /** Nom affiché, « haltères · marteau » pour une combinaison (core/variantes.ts). */
   nom: string;
+  /** Ce qui distingue cette version de la standard (absent partout = ancienne variante, le nom fait foi). Non indexés. */
+  execution?: string;
+  materiel?: Equipement;
+  prise?: string;
   note?: string;
 }
 

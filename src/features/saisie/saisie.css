@@ -20,3 +20,17 @@
 /* Hauteur atteinte et explosivité (ChoixTraction.tsx). */
 .tr-choix { display: grid; gap: var(--e-2); }
 .tr-schema { display: grid; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-md); background: var(--c-surface); border: 1px solid var(--c-trait); }
+/* Version de l'exercice : matériel, prise, variante (ChoixVersion.tsx). */
+.cv { display: grid; gap: var(--e-2); }
+.cv-resume { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); border-radius: var(--r-sm); border: 1px solid var(--c-trait); background: none; color: var(--c-texte); font: inherit; text-align: left; cursor: pointer; }
+.cv-resume b { flex: 1; font-weight: 600; }
+.cv-changer { color: var(--c-action); font-size: var(--t-sm); font-weight: 600; }
+.cv-titre { font-size: var(--t-xs); color: var(--c-attenue); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.cv-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.cv-ligne > .cv-titre { display: inline-flex; align-items: center; gap: 4px; }
+.cv-resume + .cv-ligne > .cv-titre, .cv-resume ~ .cv-ligne > .cv-titre { flex-basis: 100%; }
+.cv-option { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--c-trait); background: transparent; color: var(--c-attenue); font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.cv-option[aria-pressed='true'] { border-color: var(--c-action); color: var(--c-action); }
+.cv-plus { border-style: dashed; }
+.cv-autre { display: inline-flex; gap: var(--e-2); }
+.cv-autre input { min-height: 36px; width: 9.5em; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--c-action); background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: var(--t-sm); }

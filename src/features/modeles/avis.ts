@@ -1,7 +1,7 @@
 // Avis sur le format d'un modèle de séance, calculé par des règles (sans IA). Propriétaire : 04-seance (seuils relus par 10-coach).
 // Repères (10-coach, revue 2026-11-03) : ~3 à 11 séries par muscle et par séance ; au-delà, chaque série en plus rapporte peu
 // (Pelland 2024, Remmert 2025). ≥ 10 séries par muscle et par semaine (ACSM 2026). 5 à 30 reps fonctionnent près de l'échec
-// (Schoenfeld 2021). Gros exercices d'abord pour y garder sa force (Nunes 2021), repos ≥ 2 min sur les polyarticulaires (Singer 2024).
+// (Schoenfeld 2021). Gros exercices d'abord pour y garder sa force (Nunes 2021), durée estimée d'après le temps réel entre deux séries notées.
 import type { BlocModele, Id } from '../../core/types';
 import { libelleGroupe } from '../../data/groupes';
 
@@ -74,9 +74,9 @@ export const ATTENDUS: Record<TypeSeance, string[]> = {
 };
 
 export const SERIES_PAR_DEFAUT = 3;
-const EFFORT_SEC = 40;
 const INSTALLATION_SEC = 60;
-const REPOS_SANS_CIBLE_SEC = 90;
+/** Temps entre deux séries notées (effort + pause) quand l'historique ne suffit pas pour le mesurer. */
+export const SEC_PAR_SERIE_DEFAUT = 150;
 export const SEUILS = {
   seriesMin: 9,
   seriesMax: 30,
@@ -85,7 +85,6 @@ export const SEUILS = {
   /** Par muscle et par séance. */
   muscleMin: 3,
   muscleMax: 12,
-  reposPolyMin: 90,
 };
 
 const ISOLATION = /\b(fly|curl|extension|[ée]l[ée]vation|abduction|adduction|crunch|kickback|mollet|calf|triceps|biceps|avant-bras|shrug|oiseau|pull-?over)/i;
@@ -132,21 +131,18 @@ const repsMax = (cible?: string) => {
   return ns.length ? Math.max(...ns) : undefined;
 };
 
-/** Durée estimée en secondes : effort + repos par série (un repos par tour en superset) + installation par exercice. */
-export function dureeEstimeeSec(blocs: BlocModele[]): number {
-  let sec = 0;
-  blocs.forEach((b, i) => {
-    const series = b.seriesCibles ?? SERIES_PAR_DEFAUT;
-    const suivantMemeSuperset = !!b.supersetId && blocs[i + 1]?.supersetId === b.supersetId;
-    sec += INSTALLATION_SEC + series * (EFFORT_SEC + (suivantMemeSuperset ? 0 : (b.reposSec ?? REPOS_SANS_CIBLE_SEC)));
-  });
-  return sec;
+/**
+ * Durée estimée en secondes : installation par exercice + temps par série. Le temps par série vient de tes séances
+ * (écart médian entre deux séries notées, `tempsParSerieSec`), sinon 2 min 30. L'app ne gère pas le repos.
+ */
+export function dureeEstimeeSec(blocs: BlocModele[], secParSerie = SEC_PAR_SERIE_DEFAUT): number {
+  return blocs.reduce((sec, b) => sec + INSTALLATION_SEC + (b.seriesCibles ?? SERIES_PAR_DEFAUT) * secParSerie, 0);
 }
 
-export function analyserModele(nom: string, blocs: BlocModele[], exercices: Map<Id, InfoExercice>, choisi?: TypeSeance): AvisModele {
+export function analyserModele(nom: string, blocs: BlocModele[], exercices: Map<Id, InfoExercice>, choisi?: TypeSeance, secParSerie?: number): AvisModele {
   const parMuscle = seriesParMuscle(blocs, exercices);
   const series = blocs.reduce((s, b) => s + (b.seriesCibles ?? SERIES_PAR_DEFAUT), 0);
-  const dureeMin = Math.round(dureeEstimeeSec(blocs) / 60);
+  const dureeMin = Math.round(dureeEstimeeSec(blocs, secParSerie) / 60);
   const type = typeSeance(nom, parMuscle, choisi);
   const remarques: Remarque[] = [];
   const probleme = (texte: string) => remarques.push({ ton: 'probleme', texte });
@@ -237,15 +233,6 @@ export function analyserModele(nom: string, blocs: BlocModele[], exercices: Map<
       conseil(`Place ${exercices.get(apres.exerciceId)!.nom} avant ${iso.nom} : les gros exercices d’abord, quand tu es frais, pour y garder ta force.`);
       break;
     }
-  }
-
-  // Repos court sur les gros exercices
-  const reposCourts = blocs.filter((b, i) => {
-    const enchaine = !!b.supersetId && (blocs[i + 1]?.supersetId === b.supersetId || blocs[i - 1]?.supersetId === b.supersetId);
-    return !enchaine && poly(exercices.get(b.exerciceId)) && b.reposSec != null && b.reposSec < SEUILS.reposPolyMin;
-  });
-  if (reposCourts.length) {
-    conseil(`Repos court sur ${liste(reposCourts.map((b) => exercices.get(b.exerciceId)!.nom))} : 2 min ou plus sur les gros exercices aide à garder tes reps d’une série à l’autre.`);
   }
 
   // Cibles
