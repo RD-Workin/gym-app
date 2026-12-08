@@ -14,13 +14,16 @@ import { objectifDesBlocs } from '../seance/progressionCharge';
 import { blocsOrigine, enregistrerModele, memesBlocs, nouveauModele, origineDe } from './modeles';
 import { analyserModele, LIBELLES_VERDICT, type TypeSeance } from './avis';
 import { CarteAvis } from './CarteAvis';
+import { Pastille } from './Pastille';
+import { initiales, parRang } from './rangement';
 import { Propositions, useBibliotheque } from './Propositions';
 import { BUT_OBJECTIF, CIBLE_SECONDES, NOMS_OBJECTIF, blocPropose } from './suggestions';
 import '../seance/seance.css';
 import './modeles.css';
 
 export function EcranModeles({ id }: { id?: string }) {
-  const modeles = useRequete(() => db.modeles.orderBy('nom').filter((m) => !m.archive).toArray());
+  // Ordre choisi dans « Ranger », celles mises de côté à la fin.
+  const modeles = useRequete(async () => (await db.modeles.filter((m) => !m.archive).toArray()).sort((a, b) => Number(!!a.deCote) - Number(!!b.deCote) || parRang(a, b)));
   const biblio = useBibliotheque();
   const [edite, setEdite] = useState<Modele>();
   // Ouvert depuis « Modifier la séance » sur l'aperçu : éditeur direct, retour à l'aperçu à la fin.
@@ -28,6 +31,7 @@ export function EcranModeles({ id }: { id?: string }) {
   if (direct && !edite) return <EditeurModele initial={direct} onFin={() => naviguer(`/seance/apercu/${direct.id}`)} onSupprime={() => naviguer('/seance')} />;
   if (edite) return <EditeurModele initial={edite} onFin={() => setEdite(undefined)} />;
   if (!modeles || !biblio) return null;
+  const ini = initiales(modeles);
 
   return (
     <section class="sc">
@@ -38,13 +42,19 @@ export function EcranModeles({ id }: { id?: string }) {
       </div>
       <h1>Modèles de séance</h1>
       <p class="sc-attenue sc-intro">Une séance type = une liste d'exercices avec leurs séries et leurs reps. Touche-en une pour voir ses exercices, puis la démarrer ou la modifier.</p>
+      {modeles.length > 1 && (
+        <Bouton variante="contour" href={lien('/modeles/ranger')} detail="Ordre, couleurs, séances mises de côté ou supprimées">
+          Ranger mes séances types
+        </Bouton>
+      )}
       {modeles.length ? (
         <Liste label="Modèles">
           {modeles.map((m) => (
             <ElementListe
               key={m.id}
+              debut={<Pastille couleur={m.couleur} initiales={ini.get(m.id) ?? ''} />}
               titre={m.nom}
-              detail={`${m.blocs.length} exercices · avis : ${LIBELLES_VERDICT[analyserModele(m.nom, m.blocs, biblio.parId, m.type as TypeSeance | undefined).verdict].toLowerCase()}`}
+              detail={`${m.deCote ? 'de côté · ' : ''}${m.blocs.length} exercices · avis : ${LIBELLES_VERDICT[analyserModele(m.nom, m.blocs, biblio.parId, m.type as TypeSeance | undefined).verdict].toLowerCase()}`}
               href={lien(`/seance/apercu/${m.id}`)}
             />
           ))}

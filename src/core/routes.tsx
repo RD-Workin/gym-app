@@ -11,6 +11,7 @@ const EcranSeanceEnCours = paresseux(() => import('../features/seance/EcranSeanc
 const EcranApercu = paresseux(() => import('../features/seance/EcranApercu').then((m) => m.EcranApercu));
 const EcranSeance = paresseux(() => import('../features/seance/EcranSeance').then((m) => m.EcranSeance));
 const EcranModeles = paresseux(() => import('../features/modeles/EcranModeles').then((m) => m.EcranModeles));
+const EcranRanger = paresseux(() => import('../features/modeles/EcranRanger').then((m) => m.EcranRanger));
 const EcranComposer = paresseux(() => import('../features/modeles/EcranComposer').then((m) => m.EcranComposer));
 const EcranProgression = paresseux(() => import('../features/progression/EcranProgression').then((m) => m.EcranProgression));
 const EcranDonnees = paresseux(() => import('../features/donnees/EcranDonnees').then((m) => m.EcranDonnees));
@@ -32,6 +33,7 @@ export const routes: DefRoute[] = [
   { motif: '/seance/:id', rendu: (p) => <EcranSeance id={p.id} /> },
   { motif: '/modeles', rendu: () => <EcranModeles /> },
   { motif: '/modeles/composer', rendu: () => <EcranComposer /> },
+  { motif: '/modeles/ranger', rendu: () => <EcranRanger /> },
   { motif: '/modeles/:id', rendu: (p) => <EcranModeles id={p.id} /> },
   { motif: '/exercices', rendu: () => <EcranExercices />, onglet: 'Exercices', icone: 'exercices' },
   { motif: '/exercices/:id', rendu: (p) => <EcranExercice id={p.id} /> },

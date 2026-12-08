@@ -170,6 +170,11 @@ function modele(o: Obj, ou: string): Modele {
     nom: texte(o, 'nom', ou, true),
     blocs: o.blocs.map((b, i) => bloc(b, `${ou}, bloc ${i + 1}`)),
     archive: booleen(o, 'archive', ou),
+    type: texte(o, 'type', ou),
+    origine: texte(o, 'origine', ou),
+    couleur: texte(o, 'couleur', ou),
+    rang: nombre(o, 'rang', ou, 0, 10000),
+    deCote: o.deCote === true || undefined,
     ...horodatage(o, ou),
   });
 }

@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 21,
+    date: '2026-12-08',
+    points: [
+      'Range tes séances types : onglet Séance › « Ranger ». Glisse-les dans l’ordre que tu veux, donne une couleur à chacune, mets de côté celles que tu ne fais pas (elles passent tout en bas, repliées) ou supprime-les.',
+    ],
+  },
+  {
     numero: 20,
     date: '2026-12-08',
     points: [
