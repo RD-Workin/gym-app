@@ -8,19 +8,17 @@ import { LIBELLES_TYPE, seriesParMuscle, typeSeance } from './avis';
 import type { Habitude } from './habitudes';
 import { creerModeleDepuisSeance, refaireSeance } from './modeles';
 
-/** Nom court d'une habitude d'après ses muscles (« Push », « Jambes »…), sinon « Ta séance habituelle ». */
+/**
+ * Nom court d'une habitude d'après ses muscles (« Push perso », « Jambes perso »…), sinon « Ta séance habituelle ».
+ * « perso » : ne pas confondre avec la séance type fournie du même nom (« Full Upper », jamais faite) — relecture 11.
+ */
 export function nomHabitude(exercices: Id[], parId: Map<Id, Exercice>): string {
   const t = typeSeance('', seriesParMuscle(exercices.map((exerciceId) => ({ id: exerciceId, exerciceId })), parId));
-  return t === 'autre' ? 'Ta séance habituelle' : LIBELLES_TYPE[t].split(' (')[0];
+  return t === 'autre' ? 'Ta séance habituelle' : `${LIBELLES_TYPE[t].split(' (')[0]} perso`;
 }
 
 /** Nom proposé pour la séance type tirée d'une habitude. */
 export const nomModelePropose = (exercices: Id[], parId: Map<Id, Exercice>) => ((n) => (n === 'Ta séance habituelle' ? 'Ma séance' : n))(nomHabitude(exercices, parId));
-
-const ilYa = (iso: string) => {
-  const j = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  return j <= 0 ? "aujourd'hui" : j === 1 ? 'hier' : `il y a ${j} j`;
-};
 
 /** « Développé couché, Tractions, Dips et 2 autres » */
 export function listeExercices(ids: Id[], parId: Map<Id, Exercice>, max = 3): string {
@@ -49,7 +47,7 @@ export function SeancesHabituelles({ habitudes, parId }: { habitudes: Habitude[]
   return (
     <Carte titre="Tes séances habituelles" ton="mise-en-avant">
       <p class="sc-attenue sc-intro">
-        Tu refais souvent ces exercices. Relance la dernière en un geste : mêmes exercices, même ordre, et l’app te propose la charge <Aide mot="chargeProposee" />.
+        Tu refais souvent ces exercices : relance-les en un geste, dans le même ordre, avec la charge proposée <Aide mot="chargeProposee" />.
       </p>
       {habitudes.slice(0, 3).map((h, i) => {
         const nom = nomHabitude(h.derniere.exercices, parId);
@@ -60,12 +58,12 @@ export function SeancesHabituelles({ habitudes, parId }: { habitudes: Habitude[]
               variante={i === 0 ? 'primaire' : 'secondaire'}
               disabled={occupe}
               onClick={() => refaire(h)}
-              detail={`${listeExercices(h.derniere.exercices, parId)} · ${h.seances.length} fois, la dernière ${ilYa(h.derniere.debut)}`}
+              detail={`${listeExercices(h.derniere.exercices, parId)} · ${h.seances.length} fois`}
             >
               Refaire : {nom}
             </Bouton>
             <button type="button" class="sc-lien" onClick={() => enregistrerHabitude(h.derniere.id, nomModelePropose(h.derniere.exercices, parId))}>
-              En faire une séance type (cible de reps, charge proposée plus juste)
+              En faire une séance type
             </button>
           </div>
         );
