@@ -43,7 +43,8 @@ export async function lirePlan(seance: Seance): Promise<PlanSeance> {
 
 export const ecrirePlan = (p: PlanSeance) => db.reglages.put({ cle: CLE_PLAN, valeur: p });
 
-export async function demarrerSeance(modele?: Modele): Promise<Id> {
+/** `blocs` : exercices de départ d'une séance libre (« Refaire cette séance »), sinon ceux du modèle. */
+export async function demarrerSeance(modele?: Modele, blocs?: BlocModele[]): Promise<Id> {
   const enCours = await db.seances.filter((s) => !s.fin).first();
   if (enCours) return enCours.id;
   const t = maintenant();
@@ -58,7 +59,7 @@ export async function demarrerSeance(modele?: Modele): Promise<Id> {
   };
   await db.transaction('rw', db.seances, db.reglages, async () => {
     await db.seances.add(seance);
-    await ecrirePlan({ seanceId: seance.id, blocs: (modele?.blocs ?? []).map((b) => ({ ...b })), actif: 0 });
+    await ecrirePlan({ seanceId: seance.id, blocs: (blocs ?? modele?.blocs ?? []).map((b) => ({ ...b })), actif: 0 });
   });
   void remplirContexte(seance.id);
   return seance.id;

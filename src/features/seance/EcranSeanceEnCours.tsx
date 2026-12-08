@@ -16,7 +16,9 @@ import { recordsDeLaSerie } from '../progression/donnees';
 import type { Exercice, Modele, Seance, Serie, Variante } from '../../core/types';
 import { BandeauContexte } from '../contexte/BandeauContexte';
 import { SEANCES_BONUS, rangDepart } from '../../data/bibliotheque';
-import { origineDe } from '../modeles/modeles';
+import { chargerHistoriqueHabitudes, origineDe, refaireSeance } from '../modeles/modeles';
+import { seancesHabituelles } from '../modeles/habitudes';
+import { SeancesHabituelles } from '../modeles/SeancesHabituelles';
 import { ChoixExercice } from './ChoixExercice';
 import { Chrono } from './Chrono';
 import { marquerBilan } from './bilan';
@@ -75,16 +77,28 @@ function Demarrage() {
         rangDepart(origineDe(a)) - rangDepart(origineDe(b)) ||
         a.nom.localeCompare(b.nom),
     );
-    return { modeles, derniere, recentes: seances.filter((s) => s.fin).slice(0, 5), premiere: seances.length === 0 };
+    // Séances libres refaites souvent : proposées en tête (Romain compose sa séance exercice par exercice).
+    const h = await chargerHistoriqueHabitudes();
+    const habitudes = seancesHabituelles(h.seances, h.modeles);
+    const parId = new Map((await db.exercices.toArray()).map((e) => [e.id, e]));
+    return { modeles, derniere, recentes: seances.filter((s) => s.fin).slice(0, 5), premiere: seances.length === 0, habitudes, parId };
   });
   const [occupe, setOccupe] = useState(false);
   if (!donnees) return null;
-  const { modeles, derniere, recentes, premiere } = donnees;
+  const { modeles, derniere, recentes, premiere, habitudes, parId } = donnees;
+  // Des habitudes : elles passent devant, les séances types restent juste en dessous.
+  const avecHabitudes = habitudes.length > 0;
 
   const lancer = async (m?: Modele) => {
     if (occupe) return;
     setOccupe(true);
     await demarrerSeance(m);
+    setOccupe(false);
+  };
+  const refaire = async (id: string) => {
+    if (occupe) return;
+    setOccupe(true);
+    await refaireSeance(id);
     setOccupe(false);
   };
   const ilYa = (iso?: string) => {
@@ -97,7 +111,8 @@ function Demarrage() {
     <section class="sc">
       <h1>Séance</h1>
       <p class="sc-attenue sc-intro">
-        Choisis une séance type <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice.
+        {avecHabitudes ? 'Refais une séance que tu fais souvent, ou choisis une séance type ' : 'Choisis une séance type '}
+        <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice.
       </p>
       {premiere && (
         <Carte titre="Ta première séance" ton="mise-en-avant">
@@ -109,12 +124,17 @@ function Demarrage() {
           </Bouton>
         </Carte>
       )}
+      <SeancesHabituelles habitudes={habitudes} parId={parId} />
       {modeles.length > 0 ? (
         <>
-          <Carte titre={premiere ? 'Séances types prêtes' : 'À faire ensuite'} aside={premiere ? undefined : <Puce>{ilYa(derniere.get(modeles[0].id))}</Puce>} ton={premiere ? 'neutre' : 'mise-en-avant'}>
+          <Carte
+            titre={premiere ? 'Séances types prêtes' : avecHabitudes ? 'Séance type à faire ensuite' : 'À faire ensuite'}
+            aside={premiere ? undefined : <Puce>{ilYa(derniere.get(modeles[0].id))}</Puce>}
+            ton={premiere || avecHabitudes ? 'neutre' : 'mise-en-avant'}
+          >
             <Bouton
-              taille={premiere ? 'large' : 'geant'}
-              variante={premiere ? 'secondaire' : 'primaire'}
+              taille={premiere || avecHabitudes ? 'large' : 'geant'}
+              variante={premiere || avecHabitudes ? 'secondaire' : 'primaire'}
               href={lien(`/seance/apercu/${modeles[0].id}`)}
               detail={`${quoi(modeles[0])}${modeles[0].blocs.length} exercices`}
             >
@@ -160,6 +180,11 @@ function Demarrage() {
                 titre={new Date(s.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
                 detail={modeles.find((m) => m.id === s.modeleId)?.nom ?? 'Séance libre'}
                 href={lien(`/seance/${s.id}`)}
+                action={
+                  <button type="button" class="sc-corriger" disabled={occupe} onClick={() => refaire(s.id)} aria-label={`Refaire la séance du ${new Date(s.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}>
+                    Refaire
+                  </button>
+                }
               />
             ))}
           </Liste>
@@ -426,7 +451,8 @@ function SeanceActive({ seance }: { seance: Seance }) {
 
   const titre = modele?.nom ?? 'Séance libre';
   const reglageAffiche = saisie?.reglagesMachine ?? exercice?.reglagesMachine;
-  const cible = bloc && (bloc.seriesCibles || bloc.repsCibles) ? `${bloc.seriesCibles ?? '?'} × ${bloc.repsCibles ?? '?'}` : undefined;
+  // Séance refaite (libre) : seulement le nombre de séries de la dernière fois.
+  const cible = bloc && (bloc.seriesCibles || bloc.repsCibles) ? (bloc.repsCibles ? `${bloc.seriesCibles ?? '?'} × ${bloc.repsCibles}` : `${bloc.seriesCibles} séries`) : undefined;
   const cibleTexte = bloc?.seriesCibles && bloc.repsCibles ? `${bloc.seriesCibles} séries de ${cibleSansUnite(bloc.repsCibles)} ${uniteCible(exercice?.enSecondes)}` : cible;
   const notes = [exercice?.note, bloc?.note].filter(Boolean);
   const sansCharge = saisie?.modeCharge === 'sans_charge';
