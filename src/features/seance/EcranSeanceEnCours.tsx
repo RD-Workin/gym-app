@@ -341,6 +341,8 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const nom = (i: number) => exercices.get(plan.blocs[i]?.exerciceId)?.nom ?? 'Exercice';
   // Seules les séries de travail comptent pour la cible (l'échauffement est en plus).
   const nbFaites = (i: number) => series.filter((s) => s.exerciceId === plan.blocs[i].exerciceId && s.type !== 'echauffement').length;
+  // On change de vue (liste ↔ exercice) : on repart du haut, sinon on arrive au milieu de l'exercice, « ‹ Exercices » hors de l'écran.
+  const enHaut = () => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   // Fait = toutes ses séries cibles, ou rangé à la main (« J'ai fini cet exercice »).
   const blocFini = (i: number) => nbFaites(i) >= (plan.blocs[i].seriesCibles ?? Infinity) || !!plan.finis?.includes(plan.blocs[i].id);
   const groupeFini = (g: number[]) => g.every(blocFini);
@@ -351,6 +353,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
     setEnPlus(groupeFini(grps.find((g) => g.includes(i)) ?? [i]));
     setJusteFini(undefined);
     setPlan({ ...plan, actif: i, ouvert: true });
+    enHaut();
   };
   /** Retour à la liste ; l'exercice qu'on quitte, s'il est fait, s'imprime dans « Faits ». */
   const versListe = (p: PlanSeance = plan) => {
@@ -359,6 +362,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
     setEnPlus(false);
     setJusteFini(g && g.every((i) => nbFaites(i) >= (p.blocs[i].seriesCibles ?? Infinity) || !!p.finis?.includes(p.blocs[i].id)) ? p.blocs[g[0]].id : undefined);
     setPlan({ ...p, ouvert: false });
+    enHaut();
   };
   const finirExercice = () => versListe({ ...plan, finis: [...new Set([...(plan.finis ?? []), ...grp.map((i) => plan.blocs[i].id)])] });
 
@@ -384,6 +388,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
     setEdition(undefined);
     setEnPlus(false);
     setPlan({ ...plan, blocs, actif: blocs.length - 1, ouvert: true });
+    enHaut();
     setChoix(false);
   };
 
@@ -652,7 +657,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   return (
     <section class="sc sc-active">
       {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
-      <div class="sc-entete">
+      <div class="sc-entete sc-entete-exo">
         <button type="button" class="sc-retour-liste" onClick={() => versListe()}>
           <Icone nom="retour" />
           Exercices
@@ -902,11 +907,15 @@ function SeanceActive({ seance }: { seance: Seance }) {
                 J'ai fini cet exercice
               </Bouton>
             )}
+            {/* Revenir sans finir ni retirer : les séries notées restent, l'exercice reste « à faire » (demande de Romain). */}
+            <button type="button" class="sc-lien sc-lien-retour" onClick={() => versListe()}>
+              ‹ Revenir à la liste des exercices
+            </button>
           </>
         )}
         {!faites.length && (
           // Lien discret, pas un gros bouton sous « Valider » : on retire l'exercice de la séance (relecture 11).
-          <button type="button" class="sc-lien" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
+          <button type="button" class="sc-lien sc-lien-discret" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
             Retirer cet exercice de la séance
           </button>
         )}
