@@ -2,6 +2,8 @@
 import { db } from '../../core/db';
 import { maintenant, nouvelId } from '../../core/ids';
 import type { BlocModele, Exercice, Id, Modele } from '../../core/types';
+import type { SeanceResumee } from './habitudes';
+import { demarrerSeance } from '../seance/logique';
 import { BIBLIOTHEQUE, MODELES_DEPART, blocsDepart } from '../../data/bibliotheque';
 
 export async function enregistrerModele(m: Omit<Modele, 'creeLe' | 'modifieLe'> & Partial<Modele>) {
@@ -14,8 +16,11 @@ export const nouveauModele = (nom = ''): Modele => {
   return { id: nouvelId(), nom, blocs: [], archive: false, creeLe: t, modifieLe: t };
 };
 
-/** Un bloc par exercice (ordre de la séance) ; séries = nombre fait, reps = plage faite. */
-export async function creerModeleDepuisSeance(seanceId: Id, nom: string): Promise<Id> {
+/**
+ * Un bloc par exercice (ordre de la séance) ; séries = nombre fait. `avecReps` : reps = plage faite (séance type) ;
+ * sans (« Refaire cette séance ») la séance reste libre, sans cible de reps.
+ */
+export async function blocsDepuisSeance(seanceId: Id, { avecReps = true }: { avecReps?: boolean } = {}): Promise<BlocModele[]> {
   const series = (await db.series.where('seanceId').equals(seanceId).sortBy('ordre')).filter((s) => s.type !== 'echauffement');
   const blocs: BlocModele[] = [];
   const supersets = new Map<string, string>();
@@ -31,11 +36,39 @@ export async function creerModeleDepuisSeance(seanceId: Id, nom: string): Promis
       if (!supersets.has(s.supersetId)) supersets.set(s.supersetId, nouvelId());
       supersetId = supersets.get(s.supersetId);
     }
-    blocs.push({ id: nouvelId(), exerciceId: s.exerciceId, varianteId: s.varianteId, supersetId, seriesCibles: sx.length, repsCibles: min === max ? String(min) : `${min}-${max}` });
+    blocs.push({
+      id: nouvelId(),
+      exerciceId: s.exerciceId,
+      varianteId: s.varianteId,
+      supersetId,
+      seriesCibles: sx.length,
+      ...(avecReps ? { repsCibles: min === max ? String(min) : `${min}-${max}` } : {}),
+    });
   }
-  const m = { ...nouveauModele(nom), blocs };
+  return blocs;
+}
+
+export async function creerModeleDepuisSeance(seanceId: Id, nom: string): Promise<Id> {
+  const m = { ...nouveauModele(nom), blocs: await blocsDepuisSeance(seanceId) };
   await db.modeles.add(m);
   return m.id;
+}
+
+/** Séances faites des 90 derniers jours, réduites à leurs exercices, et exercices des séances types (pour `seancesHabituelles`). */
+export async function chargerHistoriqueHabitudes(): Promise<{ seances: SeanceResumee[]; modeles: { exercices: Id[] }[] }> {
+  const depuis = new Date(Date.now() - 90 * 86400000).toISOString();
+  const seances = await db.seances.where('debut').aboveOrEqual(depuis).filter((s) => !!s.fin).toArray();
+  const series = seances.length ? await db.series.where('seanceId').anyOf(seances.map((s) => s.id)).toArray() : [];
+  const parSeance = new Map<Id, typeof series>();
+  for (const s of series) if (s.type !== 'echauffement') parSeance.set(s.seanceId, [...(parSeance.get(s.seanceId) ?? []), s]);
+  const resumees = seances.map((s) => ({
+    id: s.id,
+    debut: s.debut,
+    modeleId: s.modeleId,
+    exercices: [...new Set((parSeance.get(s.id) ?? []).sort((a, b) => a.ordre - b.ordre).map((x) => x.exerciceId))],
+  }));
+  const modeles = (await db.modeles.filter((m) => !m.archive).toArray()).map((m) => ({ exercices: m.blocs.map((b) => b.exerciceId) }));
+  return { seances: resumees, modeles };
 }
 
 /** Nom du modèle de départ d'un modèle (champ `origine`, ou même nom qu'un modèle de départ pour les installations d'avant). */
@@ -58,3 +91,14 @@ export function blocsOrigine(origine: string, exercices: Pick<Exercice, 'id' | '
 export const memesBlocs = (a: BlocModele[], b: BlocModele[]) =>
   a.length === b.length &&
   a.every((x, i) => x.exerciceId === b[i].exerciceId && x.seriesCibles === b[i].seriesCibles && x.repsCibles === b[i].repsCibles);
+
+/**
+ * « Refaire cette séance » : relance une séance faite comme modèle. Faite depuis une séance type (encore là) : cette séance type.
+ * Sinon séance libre avec les mêmes exercices, dans le même ordre, et le même nombre de séries ; pas de cible de reps.
+ */
+export async function refaireSeance(seanceId: Id): Promise<Id> {
+  const s = await db.seances.get(seanceId);
+  const modele = s?.modeleId ? await db.modeles.get(s.modeleId) : undefined;
+  if (modele && !modele.archive) return demarrerSeance(modele);
+  return demarrerSeance(undefined, await blocsDepuisSeance(seanceId, { avecReps: false }));
+}

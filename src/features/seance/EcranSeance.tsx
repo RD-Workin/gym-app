@@ -1,15 +1,17 @@
 // Détail d'une séance faite (propriétaire : 04-seance).
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Bouton, Carte, ElementListe, Icone, Liste } from '../../ui';
+import { Aide, Bouton, Carte, ElementListe, Icone, Liste } from '../../ui';
 import { celebrer, Flamme, feuArtifice, useCompteur, vibrer } from '../../anim';
 import type { Exercice, Seance, Serie } from '../../core/types';
 import { bilanAJouer, calculerBilan } from './bilan';
 import { db } from '../../core/db';
 import { lien, naviguer } from '../../core/router';
-import { useRequete } from '../../core/requetes';
+import { seanceEnCours, useRequete } from '../../core/requetes';
 import { BandeauContexte } from '../contexte/BandeauContexte';
-import { creerModeleDepuisSeance } from '../modeles/modeles';
+import { chargerHistoriqueHabitudes, creerModeleDepuisSeance, refaireSeance } from '../modeles/modeles';
+import { habitudeDe, seancesHabituelles } from '../modeles/habitudes';
+import { enregistrerHabitude, nomModelePropose } from '../modeles/SeancesHabituelles';
 import { construireResumeUneSeance, copierResume } from '../donnees/exporter';
 import { corrigerSeriesExercice, dureeSeanceSec, dureeTexte, groupes, pasCharge, resumeSeries, supprimerSeance } from './logique';
 import { EditeurLignes } from '../saisie/EditeurLignes';
@@ -42,7 +44,11 @@ export function EcranSeance({ id }: { id: string }) {
     const modele = seance.modeleId ? await db.modeles.get(seance.modeleId) : undefined;
     const ids = [...new Set(series.map((s) => s.varianteId).filter((v): v is string => !!v))];
     const variantes = new Map((await db.variantes.bulkGet(ids)).filter((v) => !!v).map((v) => [v!.id, v!.nom]));
-    return { seance, series, exercices, modele, variantes };
+    // Séance libre refaite souvent : on propose d'en faire une séance type.
+    const h = seance.modeleId || !seance.fin ? undefined : await chargerHistoriqueHabitudes();
+    const habitude = h ? habitudeDe(seancesHabituelles(h.seances, h.modeles), id) : undefined;
+    const autreEnCours = (await seanceEnCours())?.id;
+    return { seance, series, exercices, modele, variantes, habitude, autreEnCours: autreEnCours && autreEnCours !== id ? autreEnCours : undefined };
   }, [id]);
   if (d === undefined) return null;
   if (d === null)
@@ -53,7 +59,7 @@ export function EcranSeance({ id }: { id: string }) {
         </p>
       </section>
     );
-  const { seance, series, exercices, modele, variantes } = d;
+  const { seance, series, exercices, modele, variantes, habitude, autreEnCours } = d;
 
   // Un bloc par exercice, dans l'ordre de la première série ; supersets regroupés.
   const ordre: string[] = [];
@@ -68,6 +74,10 @@ export function EcranSeance({ id }: { id: string }) {
     if (!nom?.trim()) return;
     await creerModeleDepuisSeance(id, nom.trim());
     naviguer('/modeles');
+  };
+  const refaire = async () => {
+    await refaireSeance(id);
+    naviguer('/seance');
   };
   const copier = async () => {
     if (!resume) return;
@@ -151,6 +161,21 @@ export function EcranSeance({ id }: { id: string }) {
           </Liste>
         </Carte>
       ))}
+      {seance.fin && series.length > 0 && !autreEnCours && (
+        <Bouton variante="primaire" taille="large" onClick={refaire} detail={modele && !modele.archive ? `Relance la séance type ${modele.nom}` : 'Mêmes exercices, même ordre, même nombre de séries'}>
+          Refaire cette séance
+        </Bouton>
+      )}
+      {habitude && (
+        <Carte titre={`Tu as fait cette séance ${habitude.seances.length} fois`} ton="mise-en-avant">
+          <p class="sc-attenue sc-intro">
+            Enregistre-la en séance type <Aide mot="modele" /> : tu la relances en un geste, avec une cible de reps, et la charge proposée est plus juste.
+          </p>
+          <Bouton variante="secondaire" onClick={() => enregistrerHabitude(id, nomModelePropose(ordre, exercices))}>
+            En faire une séance type
+          </Bouton>
+        </Carte>
+      )}
       {series.length > 0 && (
         <Bouton variante="secondaire" icone="copier" onClick={copier} disabled={!resume} detail="Séries et comparaison avec la fois d’avant, en texte">
           Copier pour l’IA ou un coach
@@ -161,7 +186,7 @@ export function EcranSeance({ id }: { id: string }) {
           <p role="status">{copie}</p>
         </Carte>
       )}
-      {series.length > 0 && (
+      {series.length > 0 && !habitude && (
         <Bouton variante="secondaire" onClick={modeleDepuis}>
           Créer un modèle depuis cette séance
         </Bouton>
