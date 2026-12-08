@@ -182,7 +182,8 @@
 /* Exercice ouvert : retour à la liste, carte « Exercice bouclé ». */
 .sc-retour-liste { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 22px; border: 0; background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .sc-retour-liste svg { width: 18px; height: 18px; }
-.sc-retour-compte { padding: 2px 8px; border-radius: 10px; background: var(--c-fond); color: var(--c-progres); font-size: 13px; }
+.sc-retour-compte { padding: 2px 8px; border-radius: 10px; background: var(--c-fond); color: var(--c-attenue); font-size: 13px; }
+.sc-retour-compte.fait { color: var(--c-progres); } /* vert seulement quand il y a un progrès (0 fait = neutre) */
 .sc-boucle { display: grid; gap: var(--e-2); padding: var(--e-4); border-radius: var(--r-lg); background: color-mix(in srgb, var(--c-progres) 8%, var(--c-surface)); border: 1.5px solid rgb(61 220 151 / 0.5); animation: sc-boucle 640ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes sc-boucle { 0% { opacity: 0; transform: scale(0.85); } 60% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
 .sc-boucle-tete { display: flex; align-items: center; gap: 10px; }
