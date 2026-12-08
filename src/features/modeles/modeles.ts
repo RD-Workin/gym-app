@@ -2,7 +2,7 @@
 import { db } from '../../core/db';
 import { maintenant, nouvelId } from '../../core/ids';
 import type { BlocModele, Exercice, Id, Modele } from '../../core/types';
-import { BIBLIOTHEQUE, MODELES_DEPART, blocsDepart, reposDepart } from '../../data/bibliotheque';
+import { BIBLIOTHEQUE, MODELES_DEPART, blocsDepart } from '../../data/bibliotheque';
 
 export async function enregistrerModele(m: Omit<Modele, 'creeLe' | 'modifieLe'> & Partial<Modele>) {
   const t = maintenant();
@@ -50,11 +50,11 @@ export function blocsOrigine(origine: string, exercices: Pick<Exercice, 'id' | '
   return blocsDepart(depart).flatMap((b) => {
     const nom = BIBLIOTHEQUE.find((x) => x.cle === b.cle)?.nom;
     const exerciceId = nom ? parNom.get(nom) : undefined;
-    return exerciceId ? [{ id: nouvelId(), exerciceId, seriesCibles: b.series, repsCibles: b.reps, reposSec: reposDepart(b.cle) }] : [];
+    return exerciceId ? [{ id: nouvelId(), exerciceId, seriesCibles: b.series, repsCibles: b.reps }] : [];
   });
 }
 
-/** Mêmes exercices, dans le même ordre, avec les mêmes cibles. */
+/** Mêmes exercices, dans le même ordre, avec les mêmes cibles (le repos, plus géré, ne compte pas). */
 export const memesBlocs = (a: BlocModele[], b: BlocModele[]) =>
   a.length === b.length &&
-  a.every((x, i) => x.exerciceId === b[i].exerciceId && x.seriesCibles === b[i].seriesCibles && x.repsCibles === b[i].repsCibles && x.reposSec === b[i].reposSec);
+  a.every((x, i) => x.exerciceId === b[i].exerciceId && x.seriesCibles === b[i].seriesCibles && x.repsCibles === b[i].repsCibles);

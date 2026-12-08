@@ -11,7 +11,7 @@ import type { BlocModele, Exercice, Serie } from '../../core/types';
 import { idCatalogue, liensCatalogue } from '../exercices/exercices';
 import { Vignette } from '../exercices/Vignette';
 import { dureeEstimeeSec, dureeTexteMin, SERIES_PAR_DEFAUT } from '../modeles/avis';
-import { cibleSansUnite, demarrerSeance, derniereFois, dureeTexte, groupes, resumeSeries, uniteCible } from './logique';
+import { cibleSansUnite, demarrerSeance, derniereFois, groupes, resumeSeries, tempsParSerieSec, uniteCible } from './logique';
 import './seance.css';
 
 async function charger(id: string) {
@@ -30,7 +30,8 @@ async function charger(id: string) {
   const derniere = (await db.seances.where('modeleId').equals(id).reverse().sortBy('debut')).find((s) => s.fin);
   const enCours = await seanceEnCours();
   const liens = await liensCatalogue();
-  return { modele, exercices, avant, derniere, enCours, liens };
+  const secParSerie = await tempsParSerieSec();
+  return { modele, exercices, avant, derniere, enCours, liens, secParSerie };
 }
 
 const ilYa = (iso?: string) => {
@@ -44,7 +45,7 @@ export function EcranApercu({ id }: { id: string }) {
   const [occupe, setOccupe] = useState(false);
   const blocs = d?.modele.blocs ?? [];
   const nbSeries = blocs.reduce((t, b) => t + (b.seriesCibles ?? SERIES_PAR_DEFAUT), 0);
-  const minutes = Math.round(dureeEstimeeSec(blocs) / 60);
+  const minutes = Math.round(dureeEstimeeSec(blocs, d?.secParSerie) / 60);
   const nbExos = useCompteur(blocs.length, 600);
   const nbS = useCompteur(nbSeries, 800);
   const nbMin = useCompteur(minutes, 900);
@@ -105,7 +106,7 @@ export function EcranApercu({ id }: { id: string }) {
         <ol class="ap-liste anim-cascade">
           {groupes(blocs).map((g) => (
             <li key={blocs[g[0]].id} class={g.length > 1 ? 'ap-superset' : undefined}>
-              {g.length > 1 && <span class="ap-superset-lib">Superset : enchaîne sans repos</span>}
+              {g.length > 1 && <span class="ap-superset-lib">Superset : enchaîne les deux exercices</span>}
               {g.map((i) => (
                 <LigneExo key={blocs[i].id} n={i + 1} bloc={blocs[i]} exercice={exercices.get(blocs[i].exerciceId)} avant={avant.get(blocs[i].exerciceId)} catalogueId={idCatalogue({ id: blocs[i].exerciceId, nom: exercices.get(blocs[i].exerciceId)?.nom ?? '' }, liens)} />
               ))}
@@ -140,7 +141,6 @@ function LigneExo({ n, bloc, exercice, avant, catalogueId }: { n: number; bloc: 
         <span class="ap-nom">{exercice?.nom ?? 'Exercice supprimé'}</span>
         <span class="ap-cible">
           {cible}
-          {bloc.reposSec ? ` · repos ${dureeTexte(bloc.reposSec)}` : ''}
         </span>
         {avant?.length ? (
           <span class="ap-avant">

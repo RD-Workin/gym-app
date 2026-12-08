@@ -6,7 +6,7 @@
 // - Toutes dans la plage → même charge, +1 rep par série (sans dépasser le haut).
 // - Une série sous la plage → même charge, viser le bas de la plage ; deux séances de suite sous la plage → −10 %.
 // - Objectif différent de la dernière fois → charge recalculée depuis le 1RM estimé récent, en gardant ~2 reps en réserve.
-// Sans cible ni repos (séance libre) : mêmes reps à la même charge deux séances de suite → un cran de plus (règle de Romain).
+// Sans cible (séance libre) : mêmes reps à la même charge deux séances de suite → un cran de plus (règle de Romain).
 // Sources : ACSM 2009 (Ratamess et al., progression de 2-10 % quand la cible est dépassée), Plotkin 2022 (progresser
 // en charge ou en reps donne des gains équivalents), ACSM 2026 (Currier et al.), Helms 2016 / Refalo 2023 (RIR 1-3),
 // Schoenfeld 2021 (continuum des reps). Le consensus ne fixe pas un incrément unique : 2,5 % arrondi au pas est la position prudente.
@@ -14,7 +14,7 @@ import Dexie from 'dexie';
 import { db } from '../../core/db';
 import { unRmEstime, fmtDuree, signeLest, uniteCharge } from '../../core/calculs';
 import type { BlocModele, Id, ModeCharge, Serie } from '../../core/types';
-import { OBJECTIFS, objectifDepuisRepos, type Objectif } from './logique';
+import { OBJECTIFS, type Objectif } from './logique';
 import { arrondirAuPas, chargePourReps, versChargeNotee } from '../saisie/suggestion';
 
 export type ObjectifSeance = Objectif | 'tenu';
@@ -45,15 +45,21 @@ export function lirePlage(texte: string | undefined, enSecondes = false): Plage 
   return { min, max, objectif: enSecondes ? 'tenu' : objectifDesReps((min + max) / 2) };
 }
 
-/** Plage du jour : la cible du modèle, sinon la plage de l'objectif déduit du repos. */
-export function plageDuBloc(bloc: Pick<BlocModele, 'repsCibles' | 'reposSec'>, enSecondes = false): Plage | undefined {
-  const p = lirePlage(bloc.repsCibles, enSecondes);
-  if (p || enSecondes || bloc.reposSec == null) return p;
-  return lirePlage(OBJECTIFS[objectifDepuisRepos(bloc.reposSec)].reps);
-}
+/** Plage du jour : la cible du modèle (le repos n'entre plus en compte). */
+export const plageDuBloc = (bloc: Pick<BlocModele, 'repsCibles'>, enSecondes = false): Plage | undefined => lirePlage(bloc.repsCibles, enSecondes);
 
-/** Objectif prévu pour un bloc (cible du modèle, sinon repos). `undefined` sans cible ni repos. */
-export const objectifDuBloc = (bloc: Pick<BlocModele, 'repsCibles' | 'reposSec'>, enSecondes = false) => plageDuBloc(bloc, enSecondes)?.objectif;
+/** Objectif prévu pour un bloc, d'après sa cible. `undefined` sans cible. */
+export const objectifDuBloc = (bloc: Pick<BlocModele, 'repsCibles'>, enSecondes = false) => plageDuBloc(bloc, enSecondes)?.objectif;
+
+/** Objectif d'une séance type : celui de la majorité de ses exercices (d'après leurs cibles), masse par défaut. */
+export function objectifDesBlocs(blocs: Pick<BlocModele, 'repsCibles'>[]): Objectif {
+  const n: Record<Objectif, number> = { force: 0, hypertrophie: 0, endurance: 0 };
+  for (const b of blocs) {
+    const o = objectifDuBloc(b);
+    if (o && o !== 'tenu') n[o]++;
+  }
+  return n.force > n.hypertrophie && n.force >= n.endurance ? 'force' : n.endurance > n.hypertrophie ? 'endurance' : 'hypertrophie';
+}
 
 export type Decision = 'monter' | 'reps' | 'retenter' | 'baisser' | 'recalcul' | 'valider';
 
@@ -140,7 +146,7 @@ export function proposer(o: {
   // Au poids du corps lesté, les pourcentages portent sur la charge réelle (poids du corps + lest).
   const reelle = (c: number) => (o.mode === 'lest' && o.poidsCorporelKg != null ? o.poidsCorporelKg + c : Math.abs(c));
 
-  // Sans cible ni repos réglé (séance libre) : la plage n'est pas connue de façon fiable. Règle de Romain (2026-12-08) :
+  // Sans cible (séance libre) : la plage n'est pas connue de façon fiable. Règle de Romain (2026-12-08) :
   // mêmes charges et au moins les mêmes reps deux séances de suite = charge validée → un cran de plus, mêmes reps ;
   // sinon on refait la même séance pour valider la charge.
   if (!o.plage && !tenu && avecCharge) {

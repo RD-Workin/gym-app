@@ -8,7 +8,8 @@ import { useRequete } from '../../core/requetes';
 import { nouvelId } from '../../core/ids';
 import type { BlocModele, Modele } from '../../core/types';
 import { ChoixExercice } from '../seance/ChoixExercice';
-import { OBJECTIFS, demarrerSeance, dureeTexte, groupes, objectifDepuisRepos, type Objectif } from '../seance/logique';
+import { OBJECTIFS, demarrerSeance, groupes, tempsParSerieSec, type Objectif } from '../seance/logique';
+import { objectifDesBlocs } from '../seance/progressionCharge';
 import { blocsOrigine, enregistrerModele, memesBlocs, nouveauModele, origineDe } from './modeles';
 import { analyserModele, LIBELLES_VERDICT, type TypeSeance } from './avis';
 import { CarteAvis } from './CarteAvis';
@@ -35,7 +36,7 @@ export function EcranModeles({ id }: { id?: string }) {
         </a>
       </div>
       <h1>Modèles de séance</h1>
-      <p class="sc-attenue sc-intro">Une séance type = une liste d'exercices avec leurs séries et leur repos. Touche-en une pour voir ses exercices, puis la démarrer ou la modifier.</p>
+      <p class="sc-attenue sc-intro">Une séance type = une liste d'exercices avec leurs séries et leurs reps. Touche-en une pour voir ses exercices, puis la démarrer ou la modifier.</p>
       {modeles.length ? (
         <Liste label="Modèles">
           {modeles.map((m) => (
@@ -63,25 +64,23 @@ export function EcranModeles({ id }: { id?: string }) {
 function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele; onFin: () => void; onSupprime?: () => void }) {
   const [m, setM] = useState<Modele>(initial);
   const [choix, setChoix] = useState(false);
-  // Objectif : propose repos et reps par défaut ; chaque exercice reste modifiable à la main.
-  const [objectif, setObjectif] = useState<Objectif>(() => {
-    const r = initial.blocs.map((b) => b.reposSec).filter((x): x is number => x != null).sort((a, b) => a - b);
-    return objectifDepuisRepos(r[Math.floor(r.length / 2)]);
-  });
+  // Objectif : propose les reps par défaut (d'après les cibles déjà là) ; chaque exercice reste modifiable à la main.
+  const [objectif, setObjectif] = useState<Objectif>(() => objectifDesBlocs(initial.blocs));
   const [suggestions, setSuggestions] = useState(false);
   const exercices = useRequete(async () => new Map((await db.exercices.toArray()).map((e) => [e.id, e])));
+  const secParSerie = useRequete(tempsParSerieSec);
   const biblio = useBibliotheque();
   if (!exercices || !biblio) return null;
   const origine = origineDe(initial);
   const blocsDOrigine = origine ? blocsOrigine(origine, [...exercices.values()]) : [];
   const modifieDepuisOrigine = origine && blocsDOrigine.length > 0 && !memesBlocs(m.blocs, blocsDOrigine);
-  const avis = analyserModele(m.nom, m.blocs, exercices, m.type as TypeSeance | undefined);
+  const avis = analyserModele(m.nom, m.blocs, exercices, m.type as TypeSeance | undefined, secParSerie);
   if (choix)
     return (
       <ChoixExercice
         onAnnuler={() => setChoix(false)}
         onChoix={(e) => {
-          setM({ ...m, blocs: [...m.blocs, { id: nouvelId(), exerciceId: e.id, seriesCibles: 3, repsCibles: e.enSecondes ? CIBLE_SECONDES : OBJECTIFS[objectif].reps, reposSec: OBJECTIFS[objectif].reposSec }] });
+          setM({ ...m, blocs: [...m.blocs, { id: nouvelId(), exerciceId: e.id, seriesCibles: 3, repsCibles: e.enSecondes ? CIBLE_SECONDES : OBJECTIFS[objectif].reps }] });
           setChoix(false);
         }}
       />
@@ -157,7 +156,7 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
         return (
           <Carte key={b.id} titre={`${i + 1}${enSuperset ? ' · superset' : ''}`} ton={enSuperset ? 'mise-en-avant' : 'neutre'}>
             <div class="sc-nom-bloc">{exercices.get(b.exerciceId)?.nom ?? 'Exercice supprimé'}</div>
-            <div class="sc-grille">
+            <div class="sc-grille deux">
               <label>
                 Séries
                 <input class="sc-champ" inputMode="numeric" value={b.seriesCibles ?? ''} onInput={(e) => majBloc(i, { seriesCibles: num((e.target as HTMLInputElement).value) })} />
@@ -165,10 +164,6 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
               <label>
                 {exercices.get(b.exerciceId)?.enSecondes ? 'Secondes' : 'Reps'}
                 <input class="sc-champ" value={b.repsCibles ?? ''} placeholder={exercices.get(b.exerciceId)?.enSecondes ? CIBLE_SECONDES : '8-10'} onInput={(e) => majBloc(i, { repsCibles: (e.target as HTMLInputElement).value.trim() || undefined })} />
-              </label>
-              <label>
-                Repos (s)
-                <input class="sc-champ" inputMode="numeric" value={b.reposSec ?? ''} placeholder="90" onInput={(e) => majBloc(i, { reposSec: num((e.target as HTMLInputElement).value) })} />
               </label>
             </div>
             <input class="sc-champ" placeholder="Note (technique, tempo…)" value={b.note ?? ''} onInput={(e) => majBloc(i, { note: (e.target as HTMLInputElement).value || undefined })} />
@@ -188,7 +183,6 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
                 Retirer l’exercice
               </button>
             </div>
-            {b.reposSec ? <span class="sc-attenue">Repos {dureeTexte(b.reposSec)}</span> : null}
           </Carte>
         );
       })}
@@ -217,7 +211,7 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
           <span>
             Objectif : {NOMS_OBJECTIF[objectif]} <Aide mot="objectif" />
           </span>
-          <span class="sc-attenue">Repos et reps proposés pour les exercices ajoutés</span>
+          <span class="sc-attenue">Reps proposées pour les exercices ajoutés</span>
         </summary>
         <Onglets
           label="Objectif de la séance"
@@ -226,12 +220,12 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
           onChange={setObjectif}
         />
         <p class="sc-attenue">
-          {BUT_OBJECTIF[objectif]}. Repos conseillé : {OBJECTIFS[objectif].plage} (proposé : {dureeTexte(OBJECTIFS[objectif].reposSec)}), {OBJECTIFS[objectif].reps} reps. Utilisé pour les exercices ajoutés.
+          {BUT_OBJECTIF[objectif]} : {OBJECTIFS[objectif].reps} reps par série, proposées pour les exercices ajoutés.
         </p>
         <PanneauConseils key={objectif} fiche={CONSEILS_OBJECTIFS[objectif]} titre={`Conseils · ${NOMS_OBJECTIF[objectif]}`} />
         {m.blocs.length > 0 && (
-          <Bouton variante="contour" onClick={() => setM({ ...m, blocs: m.blocs.map((b) => ({ ...b, reposSec: OBJECTIFS[objectif].reposSec })) })}>
-            Repos {dureeTexte(OBJECTIFS[objectif].reposSec)} pour tous les exercices
+          <Bouton variante="contour" onClick={() => setM({ ...m, blocs: m.blocs.map((b) => (exercices.get(b.exerciceId)?.enSecondes ? b : { ...b, repsCibles: OBJECTIFS[objectif].reps })) })}>
+            {OBJECTIFS[objectif].reps} reps pour tous les exercices
           </Bouton>
         )}
       </details>

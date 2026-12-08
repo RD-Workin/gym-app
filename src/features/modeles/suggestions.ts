@@ -124,7 +124,6 @@ export const CIBLE_SECONDES = '30-45';
 /** Cibles proposées pour un exercice ajouté depuis les propositions (`enSecondes` : cible en secondes tenues). */
 export function blocPropose(exerciceId: Id, gros: boolean, objectif: Objectif, id: Id, enSecondes?: boolean): BlocModele {
   const o = OBJECTIFS[objectif];
-  const reposSec = objectif === 'force' ? o.reposSec : objectif === 'endurance' ? o.reposSec : gros ? 150 : 90;
   const reps = enSecondes ? CIBLE_SECONDES : objectif === 'hypertrophie' ? (gros ? '6-10' : '10-12') : o.reps;
-  return { id, exerciceId, seriesCibles: gros ? 4 : 3, repsCibles: reps, reposSec };
+  return { id, exerciceId, seriesCibles: gros ? 4 : 3, repsCibles: reps };
 }

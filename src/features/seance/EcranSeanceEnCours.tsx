@@ -18,19 +18,14 @@ import { BandeauContexte } from '../contexte/BandeauContexte';
 import { SEANCES_BONUS, rangDepart } from '../../data/bibliotheque';
 import { origineDe } from '../modeles/modeles';
 import { ChoixExercice } from './ChoixExercice';
-import { Repos } from './Repos';
 import { Chrono } from './Chrono';
 import { marquerBilan } from './bilan';
-import { ChoixRepos } from './ChoixRepos';
 import { useEcranAllume } from './ecranAllume';
 import { ChoixTraction } from '../saisie/ChoixTraction';
 import { aDesVersions, exerciceEnVersion } from '../../core/variantes';
 import { ChoixVersion } from '../saisie/ChoixVersion';
 import { hauteurCourte, hauteurMax, suitHauteur } from '../../core/hauteur';
 import {
-  REPOS_DEFAUT_SEC,
-  REPOS_ECHAUFFEMENT_SEC,
-  REPOS_APRES_ECHAUFFEMENT_SEC,
   demarrerSeance,
   echauffementActif,
   echauffementAProposer,
@@ -102,7 +97,7 @@ function Demarrage() {
     <section class="sc">
       <h1>Séance</h1>
       <p class="sc-attenue sc-intro">
-        Choisis une séance type <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice, avec le minuteur de repos.
+        Choisis une séance type <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice.
       </p>
       {premiere && (
         <Carte titre="Ta première séance" ton="mise-en-avant">
@@ -235,7 +230,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
       poidsCorporelKg: poidsCorps,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [historique, bloc?.id, bloc?.repsCibles, bloc?.seriesCibles, bloc?.reposSec, exercice?.modeCharge, exercice?.equipement, exercice?.enSecondes, poidsCorps]);
+  }, [historique, bloc?.id, bloc?.repsCibles, bloc?.seriesCibles, exercice?.modeCharge, exercice?.equipement, exercice?.enSecondes, poidsCorps]);
   // Référence du préremplissage : la proposition du jour, sinon la dernière fois.
   const reference = useMemo(() => (proposition ? (proposition.series as Serie[]) : avant), [proposition, avant]);
   // Au premier passage sur un exercice, on reprend la version de la dernière fois (curl aux haltères la dernière fois → haltères).
@@ -263,7 +258,6 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const [rirVisible, setRirVisible] = useState(false);
   const [saisie, setSaisie] = useState<Saisie>();
   const [toast, setToast] = useState<string>();
-  const [reglerRepos, setReglerRepos] = useState(false);
   const [occupe, setOccupe] = useState(false);
   /** Dernière série validée : elle « s'imprime » dans la liste. */
   const [nouvelle, setNouvelle] = useState<string>();
@@ -339,14 +333,9 @@ function SeanceActive({ seance }: { seance: Seance }) {
       eclatSur(bouton, { nombre: 30, onde: true });
       const rang = travailFaites.length;
       const serie = await enregistrerSerie(seance.id, bloc, saisie);
-      // Échauffement : on reste sur l'exercice. Repos court entre les étapes ; après la dernière étape
-      // proposée, repos normal du bloc (au moins 2 min) avant la 1re série de travail (avis 10-coach).
+      // Échauffement : on reste sur l'exercice.
       if (serie?.type === 'echauffement') {
         setNouvelle(serie.id);
-        const nbFaits = faites.filter((s) => s.type === 'echauffement').length + 1;
-        const derniere = !!etapesEchauf && nbFaits >= etapesEchauf.length;
-        const duree = derniere ? Math.max(REPOS_APRES_ECHAUFFEMENT_SEC, plan.blocs[grp[0]]?.reposSec ?? 0) : REPOS_ECHAUFFEMENT_SEC;
-        setPlan({ ...plan, reposFin: Date.now() + duree * 1000, reposDuree: duree });
         return;
       }
       if (serie) {
@@ -377,38 +366,21 @@ function SeanceActive({ seance }: { seance: Seance }) {
       if (exercice && saisie.reglagesMachine && saisie.reglagesMachine !== exercice.reglagesMachine) {
         await db.exercices.update(exercice.id, { reglagesMachine: saisie.reglagesMachine, modifieLe: maintenant() });
       }
-      // Suite : superset = exercice suivant du bloc sans repos ; sinon repos, et exercice suivant si la cible est atteinte.
+      // Suite : superset = exercice suivant du bloc ; sinon exercice suivant quand la cible est atteinte.
       const pos = grp.indexOf(plan.actif);
       let actif = plan.actif;
-      let repos = true;
+      let finTour = true;
       if (grp.length > 1 && pos < grp.length - 1) {
         actif = grp[pos + 1];
-        repos = false;
+        finTour = false;
       } else if (grp.length > 1) actif = grp[0];
       const compte = (i: number) => nbFaites(i) + (i === plan.actif ? 1 : 0);
       const fini = grp.every((i) => compte(i) >= (plan.blocs[i].seriesCibles ?? Infinity));
-      if (repos && fini && grps[gi + 1]) actif = grps[gi + 1][0];
-      const duree = plan.blocs[grp[0]].reposSec ?? REPOS_DEFAUT_SEC;
-      setPlan({ ...plan, actif, ...(repos ? { reposFin: Date.now() + duree * 1000, reposDuree: duree } : {}) });
+      if (finTour && fini && grps[gi + 1]) actif = grps[gi + 1][0];
+      if (actif !== plan.actif) setPlan({ ...plan, actif });
     } finally {
       setOccupe(false);
     }
-  };
-
-  // Repos réglé à la main : vaut pour ce bloc jusqu'à la fin de la séance, et pour le repos en cours.
-  const reposBloc = plan.blocs[grp[0]]?.reposSec ?? REPOS_DEFAUT_SEC;
-  const changerRepos = (sec: number) => {
-    const blocs = plan.blocs.map((b, i) => (i === grp[0] ? { ...b, reposSec: sec } : b));
-    const enCours = plan.reposFin && plan.reposFin > Date.now();
-    const debutRepos = enCours ? plan.reposFin! - (plan.reposDuree ?? REPOS_DEFAUT_SEC) * 1000 : 0;
-    setPlan({ ...plan, blocs, ...(enCours ? { reposFin: debutRepos + sec * 1000, reposDuree: sec } : {}) });
-  };
-  const garderRepos = async () => {
-    if (!modele) return;
-    const b = plan.blocs[grp[0]];
-    const blocs = modele.blocs.map((x) => (x.id === b.id ? { ...x, reposSec: b.reposSec } : x));
-    await db.modeles.update(modele.id, { blocs, modifieLe: maintenant() });
-    setReglerRepos(false);
   };
 
   const supprimer = async () => {
@@ -537,12 +509,6 @@ function SeanceActive({ seance }: { seance: Seance }) {
                 Cible : <b class="sc-num">{cibleTexte}</b> <Aide mot="cible" />
               </div>
             )}
-            <div class="sc-attenue">
-              Repos entre les séries :{' '}
-              <button type="button" class="sc-lien sc-lien-inline" onClick={() => setReglerRepos(!reglerRepos)} aria-label="Régler la durée du repos">
-                {dureeTexte(reposBloc)} ✎
-              </button>
-            </div>
             {notes.map((n) => (
               <p key={n} class="sc-note">{n}</p>
             ))}
@@ -618,18 +584,6 @@ function SeanceActive({ seance }: { seance: Seance }) {
           </ol>
           {faites.length > 0 && !edition && <p class="sc-attenue">Une erreur ? Touche une série faite pour la corriger ou la supprimer.</p>}
 
-          {plan.reposFin && !edition && (
-            <Repos
-              fin={plan.reposFin}
-              duree={plan.reposDuree ?? REPOS_DEFAUT_SEC}
-              onAjouter={(s) => setPlan({ ...plan, reposFin: plan.reposFin! + s * 1000, reposDuree: (plan.reposDuree ?? REPOS_DEFAUT_SEC) + s })}
-              onPasser={() => setPlan({ ...plan, reposFin: undefined })}
-              onRegler={() => setReglerRepos(!reglerRepos)}
-            />
-          )}
-          {reglerRepos && (
-            <ChoixRepos valeur={reposBloc} onChange={changerRepos} onGarder={modele ? garderRepos : undefined} onFermer={() => setReglerRepos(false)} />
-          )}
 
           {saisie && (
             <>

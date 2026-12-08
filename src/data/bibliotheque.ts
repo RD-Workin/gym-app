@@ -22,6 +22,8 @@ export interface ExerciceDepart {
 }
 
 /**
+ * Historique : repos par défaut des modèles de départ (10-coach), gardé pour les correctifs déjà passés.
+ * L'app ne gère plus le repos (demande de Romain, 2026-12-08) : rien de neuf ne doit s'en servir.
  * Repos par défaut des modèles de départ (10-coach). Polyarticulaires lourds : 2 min 30 ;
  * isolation : 90 s (REPOS_DEFAUT_SEC). Des repos ≥ 2 min sur les gros exercices préservent
  * les reps des séries suivantes et donc le volume utile (Schoenfeld 2016, Singer 2024).

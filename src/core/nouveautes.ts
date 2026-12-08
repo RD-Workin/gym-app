@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 18,
+    date: '2026-12-08',
+    points: [
+      'Plus de minuteur ni de réglage de repos : récupère à ton rythme entre les séries. La durée d’une séance va de ta première à ta dernière série notée, et la durée estimée d’une séance type se base sur ton temps habituel entre deux séries.',
+    ],
+  },
+  {
     numero: 17,
     date: '2026-12-08',
     points: [

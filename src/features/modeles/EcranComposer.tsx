@@ -1,11 +1,12 @@
 // « Composer ma séance » : l'app propose les exercices un par un (propriétaire : 04-seance, libellés relus par 11).
 import { useState } from 'preact/hooks';
+import { useRequete } from '../../core/requetes';
 import { Aide, Bouton, Carte, Onglets } from '../../ui';
 import { nouvelId } from '../../core/ids';
 import { lien, naviguer } from '../../core/router';
 import type { BlocModele } from '../../core/types';
 import { ChoixExercice } from '../seance/ChoixExercice';
-import { OBJECTIFS, cibleSansUnite, demarrerSeance, dureeTexte, uniteCible, type Objectif } from '../seance/logique';
+import { OBJECTIFS, cibleSansUnite, demarrerSeance, tempsParSerieSec, uniteCible, type Objectif } from '../seance/logique';
 import { analyserModele, poly, type TypeSeance } from './avis';
 import { CarteAvis } from './CarteAvis';
 import { enregistrerModele, nouveauModele } from './modeles';
@@ -26,6 +27,7 @@ const TYPES: { type: TypeSeance; nom: string; detail: string }[] = [
 
 export function EcranComposer() {
   const biblio = useBibliotheque();
+  const secParSerie = useRequete(tempsParSerieSec);
   const [type, setType] = useState<TypeSeance>();
   const [objectif, setObjectif] = useState<Objectif>('hypertrophie');
   const [blocs, setBlocs] = useState<BlocModele[]>([]);
@@ -59,7 +61,7 @@ export function EcranComposer() {
             onChange={setObjectif}
           />
           <p class="sc-attenue sc-intro">
-            {BUT_OBJECTIF[objectif]} : {OBJECTIFS[objectif].reps} reps par série, {OBJECTIFS[objectif].plage} de repos.
+            {BUT_OBJECTIF[objectif]} : {OBJECTIFS[objectif].reps} reps par série.
           </p>
         </Carte>
         <span class="ui-surtitre">Type de séance</span>
@@ -92,7 +94,7 @@ export function EcranComposer() {
     );
 
   /* Étape 2 : construction */
-  const avis = analyserModele(nom, blocs, biblio.parId, type);
+  const avis = analyserModele(nom, blocs, biblio.parId, type, secParSerie);
   const deplacer = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= blocs.length) return;
@@ -147,7 +149,7 @@ export function EcranComposer() {
                   <span class="mo-ligne-texte">
                     <b>{e?.nom ?? 'Exercice supprimé'}</b>
                     <span class="sc-attenue">
-                      {b.seriesCibles} séries de {cibleSansUnite(b.repsCibles ?? '')} {uniteCible(e?.enSecondes)} · repos {dureeTexte(b.reposSec ?? 90)}
+                      {b.seriesCibles} séries de {cibleSansUnite(b.repsCibles ?? '')} {uniteCible(e?.enSecondes)}
                     </span>
                   </span>
                   <span class="mo-ligne-actions">
@@ -166,7 +168,7 @@ export function EcranComposer() {
             })}
           </ol>
         )}
-        {blocs.length > 0 && <p class="sc-attenue sc-intro">Séries, reps et repos sont réglés selon ton objectif. Tu pourras les changer après l’enregistrement.</p>}
+        {blocs.length > 0 && <p class="sc-attenue sc-intro">Séries et reps sont réglées selon ton objectif. Tu pourras les changer après l’enregistrement.</p>}
       </Carte>
       {blocs.length > 0 && <CarteAvis avis={avis} />}
       {valide && (

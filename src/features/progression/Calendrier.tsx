@@ -1,4 +1,5 @@
 // Calendrier du mois : chaque jour d'entraînement, coloré selon les progrès de la séance. Propriétaire : 05-progression.
+import { dureeSeanceSec } from '../seance/logique';
 import { useMemo, useState } from 'preact/hooks';
 import { Aide, Carte, ElementListe, Liste, Puce } from '../../ui';
 import { db } from '../../core/db';
@@ -21,7 +22,7 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
   const [jour, setJour] = useState<string | null>(null);
   const modeles = useRequete(async () => new Map((await db.modeles.toArray()).map((m) => [m.id, m.nom])));
 
-  const { progres, resumes, parJour } = useMemo(() => {
+  const { progres, resumes, parJour, parSeance } = useMemo(() => {
     const parSeance = new Map<Id, typeof d.series>();
     for (const s of d.series) {
       const l = parSeance.get(s.seanceId) ?? [];
@@ -35,7 +36,7 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
       parJour.set(j, [...(parJour.get(j) ?? []), s]);
     }
     const resumes = new Map([...parSeance].map(([id, l]) => [id, resumeSeance(l, d.poids.get(id))]));
-    return { progres: progresParSeance(d.series, d.seancesParId, d.poids), resumes, parJour };
+    return { progres: progresParSeance(d.series, d.seancesParId, d.poids), resumes, parJour, parSeance };
   }, [d]);
 
   const cases = joursDuMois(mois.a, mois.m);
@@ -125,7 +126,9 @@ export function Calendrier({ d }: { d: DonneesProgression }) {
             {liste.map((s) => {
               const p = progres.get(s.id);
               const r = resumes.get(s.id);
-              const duree = s.fin ? Math.round((new Date(s.fin).getTime() - new Date(s.debut).getTime()) / 6e4) : null;
+              // Durée : de la première à la dernière série notée (04, dureeSeanceSec).
+              const sec = dureeSeanceSec(parSeance.get(s.id) ?? []);
+              const duree = sec != null ? Math.round(sec / 60) : null;
               return (
                 <ElementListe
                   key={s.id}

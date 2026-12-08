@@ -2,7 +2,7 @@
 // Utilisé par <Aide mot="…" /> près du terme, et listé en entier dans Réglages.
 
 export const LEXIQUE = {
-  serie: { terme: 'Série', definition: 'Un passage sur l’exercice : tu fais tes répétitions d’affilée, puis tu te reposes.' },
+  serie: { terme: 'Série', definition: 'Un passage sur l’exercice : tu fais tes répétitions d’affilée, puis tu récupères avant la suivante.' },
   reps: { terme: 'Reps', definition: 'Répétitions : le nombre de mouvements faits d’affilée dans une série.' },
   rir: {
     terme: 'RIR',
@@ -14,7 +14,7 @@ export const LEXIQUE = {
   },
   modele: {
     terme: 'Modèle',
-    definition: 'Une séance type déjà préparée (liste d’exercices, séries, repos). Push, Pull, Jambes, Full Upper, Full body, et en bonus Home Gym (à la maison) et Callisthénie (au parc) sont fournis ; tu peux les modifier ou en créer.',
+    definition: 'Une séance type déjà préparée (liste d’exercices, séries, reps). Push, Pull, Jambes, Full Upper, Full body, et en bonus Home Gym (à la maison) et Callisthénie (au parc) sont fournis ; tu peux les modifier ou en créer.',
   },
   composer: {
     terme: 'Composer ma séance',
@@ -26,7 +26,7 @@ export const LEXIQUE = {
   },
   objectif: {
     terme: 'Objectif',
-    definition: 'Force : charges lourdes, 1 à 6 reps, longs repos. Masse (hypertrophie) : 6 à 12 reps menées près de l’échec, pour prendre du muscle. Endurance : 15 à 20 reps, repos courts.',
+    definition: 'Force : charges lourdes, 1 à 6 reps. Masse (hypertrophie) : 6 à 12 reps menées près de l’échec, pour prendre du muscle. Endurance : 15 à 20 reps.',
   },
   avisSeance: {
     terme: 'Avis sur ta séance',
@@ -43,9 +43,8 @@ export const LEXIQUE = {
       'Quand tu atteins le haut de la plage de reps sur toutes les séries, la charge monte d’un cran ; sinon, même charge et une rep de plus. Sans cible (séance libre) : mêmes reps à la même charge deux séances de suite, et la charge monte. Calculé d’après tes séances du même objectif (force, masse ou endurance).',
   },
   cible: { terme: 'Cible', definition: 'Ce que prévoit le modèle, par exemple 3 × 8-10 : 3 séries de 8 à 10 répétitions.' },
-  superset: { terme: 'Superset', definition: 'Deux exercices enchaînés sans repos entre eux ; le repos vient après le second.' },
+  superset: { terme: 'Superset', definition: 'Deux exercices enchaînés l’un après l’autre, puis tu récupères avant le tour suivant.' },
   echauffement: { terme: 'Échauffement', definition: 'Série légère avant les vraies séries. Notée à part, elle ne compte pas dans tes records.' },
-  repos: { terme: 'Repos', definition: 'Le minuteur se lance tout seul après chaque série validée. Touche la durée pour la changer.' },
   reglageMachine: { terme: 'Réglage machine', definition: 'Ta position sur la machine (siège, dossier…), par exemple « chaise 4 ». Gardée pour la prochaine fois.' },
   pdc: { terme: 'Poids du corps', definition: 'Ton poids le jour de la séance. Facultatif, il sert à suivre ton évolution et les exercices au poids du corps.' },
   chargeTotale: { terme: 'Charge totale', definition: 'Tu notes le poids total soulevé (barre comprise, ou ce qu’affiche la machine).' },

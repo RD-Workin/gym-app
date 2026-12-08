@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { dureeSeanceSec, ecartMedianSec } from '../../src/features/seance/logique';
 import type { ModeCharge } from '../../src/core/types';
-import { cran, lirePlage, objectifDesSeries, plageDuBloc, proposer, resumeProposition, type SerieRef } from '../../src/features/seance/progressionCharge';
+import { cran, lirePlage, objectifDesBlocs, objectifDesSeries, plageDuBloc, proposer, resumeProposition, type SerieRef } from '../../src/features/seance/progressionCharge';
 
 const s = (reps: number, chargeKg: number, modeCharge: ModeCharge = 'total'): SerieRef => ({ reps, chargeKg, type: 'travail', modeCharge });
 const hyp = lirePlage('8-10')!;
@@ -14,11 +15,16 @@ describe('objectif et plage', () => {
     expect(objectifDesSeries([{ reps: 0, dureeSec: 45, type: 'travail' }])).toBe('tenu');
     expect(objectifDesSeries([{ ...s(8, 40), type: 'echauffement' }])).toBeUndefined();
   });
-  it('plage de la cible, sinon du repos', () => {
+  it('plage de la cible seulement (le repos ne compte plus)', () => {
     expect(lirePlage('3-5')).toEqual({ min: 3, max: 5, objectif: 'force' });
     expect(lirePlage('12')).toEqual({ min: 12, max: 12, objectif: 'hypertrophie' });
-    expect(plageDuBloc({ reposSec: 180 })).toMatchObject({ min: 1, max: 6, objectif: 'force' });
-    expect(plageDuBloc({})).toBeUndefined();
+    expect(plageDuBloc({ reposSec: 180 } as never)).toBeUndefined();
+    expect(plageDuBloc({ repsCibles: '3-5' })).toMatchObject({ objectif: 'force' });
+  });
+  it('objectif d’une séance type : la majorité de ses cibles', () => {
+    expect(objectifDesBlocs([{ repsCibles: '3-5' }, { repsCibles: '4-6' }, { repsCibles: '10-12' }])).toBe('force');
+    expect(objectifDesBlocs([{ repsCibles: '8-10' }, {}])).toBe('hypertrophie');
+    expect(objectifDesBlocs([])).toBe('hypertrophie');
   });
   it('cran ≈ 2,5 % arrondi au pas, au moins un pas', () => {
     expect(cran(60, 2.5)).toBe(2.5);
@@ -102,5 +108,18 @@ describe('proposition du jour (double progression)', () => {
   it('sans cible : charge changée ou reps en baisse → on valide encore', () => {
     expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(10, 52.5), s(9, 52.5)], [s(10, 50), s(9, 50)]] })!.decision).toBe('valider');
     expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(9, 50), s(9, 50)], [s(10, 50), s(9, 50)]] })!.decision).toBe('valider');
+  });
+});
+
+describe('durées d’après les heures des séries notées', () => {
+  const a = (iso: string) => ({ faiteLe: `2026-12-08T${iso}Z` });
+  it('durée de séance = première → dernière série', () => {
+    expect(dureeSeanceSec([a('10:00:00'), a('10:45:30'), a('10:02:00')])).toBe(2730);
+    expect(dureeSeanceSec([a('10:00:00')])).toBeUndefined();
+  });
+  it('temps par série = écart médian, pauses > 10 min ignorées, 10 écarts au moins', () => {
+    const seance = Array.from({ length: 12 }, (_, i) => a(`10:${String(i * 2).padStart(2, '0')}:00`));
+    expect(ecartMedianSec([[...seance, a('11:30:00')]])).toBe(120);
+    expect(ecartMedianSec([seance.slice(0, 5)])).toBeUndefined();
   });
 });
