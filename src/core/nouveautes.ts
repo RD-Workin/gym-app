@@ -12,7 +12,7 @@ export const NOUVEAUTES: Nouveaute[] = [
     numero: 17,
     date: '2026-12-08',
     points: [
-      'En séance, l’app propose la charge et les reps du jour pour chaque exercice (« Proposé aujourd’hui »), d’après tes dernières séances : quand tu as atteint le haut de la plage de reps sur toutes les séries, la charge monte d’un cran ; sinon tu gardes la charge et vises une rep de plus. Les séries sont préremplies, tu peux tout changer.',
+      'En séance, l’app propose la charge et les reps du jour pour chaque exercice (« Proposé aujourd’hui »), d’après tes dernières séances : quand tu as atteint le haut de la plage de reps sur toutes les séries, la charge monte d’un cran ; sinon tu gardes la charge et vises une rep de plus. En séance libre, sans cible : refais deux fois les mêmes reps à la même charge, et elle monte. Les séries sont préremplies, tu peux tout changer.',
       'Tu alternes séances de force et de masse ? La proposition ne compare qu’aux séances du même objectif.',
     ],
   },

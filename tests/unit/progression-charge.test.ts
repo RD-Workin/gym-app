@@ -89,9 +89,18 @@ describe('proposition du jour (double progression)', () => {
     const p = proposer({ mode: 'sans_charge', pas: 1, enSecondes: true, plage: lirePlage('30-45 s', true), nbSeries: 2, historique: [[t(40), t(30)]] })!;
     expect(p.series.map((x) => x.dureeSec)).toEqual([45, 35]);
   });
-  it('sans cible (séance libre) : plage de l’objectif de la dernière fois', () => {
-    const p = proposer({ mode: 'total', pas: 2.5, historique: [[s(12, 50), s(12, 50)]] })!;
+  it('sans cible (séance libre), une seule séance : refaire la même pour valider la charge', () => {
+    const p = proposer({ mode: 'total', pas: 2.5, historique: [[s(12, 50), s(10, 50)]] })!;
+    expect(p.decision).toBe('valider');
+    expect(p.series.map((x) => [x.chargeKg, x.reps])).toEqual([[50, 12], [50, 10]]);
+  });
+  it('sans cible : mêmes reps à la même charge deux fois de suite → un cran, mêmes reps', () => {
+    const p = proposer({ mode: 'total', pas: 2.5, historique: [[s(10, 50), s(9, 50)], [s(10, 50), s(9, 50)]] })!;
     expect(p.decision).toBe('monter');
-    expect(p.series).toHaveLength(2);
+    expect(p.series.map((x) => [x.chargeKg, x.reps])).toEqual([[52.5, 10], [52.5, 9]]);
+  });
+  it('sans cible : charge changée ou reps en baisse → on valide encore', () => {
+    expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(10, 52.5), s(9, 52.5)], [s(10, 50), s(9, 50)]] })!.decision).toBe('valider');
+    expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(9, 50), s(9, 50)], [s(10, 50), s(9, 50)]] })!.decision).toBe('valider');
   });
 });
