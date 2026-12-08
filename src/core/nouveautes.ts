@@ -9,6 +9,11 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 22,
+    date: '2026-12-08',
+    points: ['Tractions : nouvelle variante « Pause en haut » (menton au-dessus de la barre), suivie à part comme la pause sur les pecs au développé couché.'],
+  },
+  {
     numero: 21,
     date: '2026-12-08',
     points: [

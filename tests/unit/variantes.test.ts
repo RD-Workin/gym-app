@@ -26,6 +26,10 @@ describe('versions d’un exercice', () => {
     expect(executionsDe(dc, [])).toEqual(['pause sur les pecs']);
     expect(nomStandard(dc)).toBe('Standard');
   });
+  it('tractions : variante pause en haut proposée (pas aux australiennes)', () => {
+    expect(executionsDe(ex({ nom: 'Tractions', equipement: 'poids_du_corps', modeCharge: 'lest' }), [])).toEqual(['pause en haut']);
+    expect(executionsDe(ex({ nom: 'Tractions australiennes', equipement: 'poids_du_corps', modeCharge: 'lest' }), [])).toEqual([]);
+  });
   it('choix de la fiche prioritaire', () => {
     expect(materielsDe(ex({ nom: 'Curl', materiels: [] }))).toEqual([]);
     expect(prisesDe(ex({ nom: 'Rowing', prises: ['pronation', 'supination'] }))).toEqual(['pronation', 'supination']);
