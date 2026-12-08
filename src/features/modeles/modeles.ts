@@ -40,6 +40,7 @@ export async function blocsDepuisSeance(seanceId: Id, { avecReps = true }: { ave
       id: nouvelId(),
       exerciceId: s.exerciceId,
       varianteId: s.varianteId,
+      explosif: sx.some((x) => x.explosif) || undefined,
       supersetId,
       seriesCibles: sx.length,
       ...(avecReps ? { repsCibles: min === max ? String(min) : `${min}-${max}` } : {}),

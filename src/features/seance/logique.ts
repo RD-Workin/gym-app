@@ -189,7 +189,8 @@ export function preremplir(exercice: Exercice | undefined, bloc: BlocModele, fai
     reglagesMachine: ref?.reglagesMachine,
     // Tractions : même hauteur visée et même style que la série de référence.
     ...(suitHauteur(exercice) && ref?.hauteur != null ? { hauteur: ref.hauteur } : {}),
-    ...(suitHauteur(exercice) && ref?.explosif ? { explosif: true } : {}),
+    // Style prévu dans la séance type, sinon celui de la série de référence.
+    ...(suitHauteur(exercice) && (bloc.explosif ?? ref?.explosif) ? { explosif: true } : {}),
   };
 }
 

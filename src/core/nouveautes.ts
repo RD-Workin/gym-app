@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 19,
+    date: '2026-12-08',
+    points: [
+      'En composant ou en modifiant une séance, choisis déjà la version de chaque exercice : « Version : … · Changer » sous son nom (pause sur les pecs, poulie, prise marteau, tractions explosives…). La séance démarre avec ces choix.',
+    ],
+  },
+  {
     numero: 18,
     date: '2026-12-08',
     points: [
