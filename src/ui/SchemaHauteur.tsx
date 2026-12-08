@@ -3,8 +3,12 @@
 import { bornerHauteur, HAUTEUR_MAX, HAUTEUR_MIN, hauteurTexte, REPERES } from '../core/hauteur';
 
 /** Position verticale (unités du dessin) de chaque repère, dans l'ordre de REPERES. */
-const Y_REPERES = [38, 60, 82, 110, 138, 168];
+const Y_REPERES = [38, 60, 82, 106, 122, 140, 168];
 const LARGEUR = 240;
+// Zone touchable d'un repère : de la mi-distance avec le repère au-dessus à celle avec le repère en dessous,
+// sans chevauchement quand les repères sont serrés (pecs / sternum / bas sternum, relecture 11).
+const zoneHaut = (i: number) => (i === 0 ? Y_REPERES[0] - 11 : (Y_REPERES[i - 1] + Y_REPERES[i]) / 2);
+const zoneBas = (i: number) => (i === Y_REPERES.length - 1 ? Y_REPERES[i] + 11 : (Y_REPERES[i] + Y_REPERES[i + 1]) / 2);
 const HAUTEUR = 196;
 const CX = 88;
 const EPAULE_Y = 84;
@@ -146,9 +150,9 @@ export function SchemaHauteur({ barres, onChange, label, compact }: Props) {
         >
           <line x1={168} x2={176} y1={Y_REPERES[i]} y2={Y_REPERES[i]} />
           <text x={180} y={Y_REPERES[i] + 4}>
-            {r.nom === 'bas du sternum' ? 'sternum' : r.nom}
+            {r.court ?? r.nom}
           </text>
-          {onChange && <rect x={164} y={Y_REPERES[i] - 11} width={LARGEUR - 164} height={22} fill="transparent" />}
+          {onChange && <rect x={164} y={zoneHaut(i)} width={LARGEUR - 164} height={zoneBas(i) - zoneHaut(i)} fill="transparent" />}
         </g>
       ))}
 

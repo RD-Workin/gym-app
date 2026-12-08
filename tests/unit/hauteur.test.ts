@@ -21,6 +21,10 @@ describe('hauteur atteinte (tractions)', () => {
     expect(hauteurTexte(57)).toBe('pecs');
     expect(hauteurTexte(50)).toBe('entre clavicules et pecs');
     expect(hauteurTexte(0)).toBe('yeux');
+    expect(hauteurTexte(70)).toBe('sternum');
+    expect(hauteurTexte(80)).toBe('bas du sternum');
+    expect(hauteurTexte(75)).toBe('entre sternum et bas du sternum');
+    expect(barreTexte(70)).toBe('barre au sternum');
     expect(hauteurTexte(100)).toBe('nombril');
     expect(barreTexte(20)).toBe('barre au menton');
     expect(barreTexte(30)).toBe('barre entre menton et clavicules');
