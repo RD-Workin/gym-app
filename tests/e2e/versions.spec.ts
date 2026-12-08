@@ -84,3 +84,12 @@ test('composer une séance : choisir la version de chaque exercice', async ({ pa
   // En séance, le 1er exercice est déjà en « Pause sur les pecs ».
   await expect(page.locator('.cv-option[aria-pressed="true"]', { hasText: 'Pause sur les pecs' })).toBeVisible();
 });
+
+// Tractions : variante « Pause en haut », comme la pause sur les pecs au développé couché.
+test('tractions : variante pause en haut', async ({ page }) => {
+  await page.goto('./#/exercices');
+  await page.locator('.ui-liste a', { hasText: /^Tractions(?! australiennes)/ }).first().click();
+  await page.locator('.cv-option', { hasText: 'Pause en haut' }).click();
+  await expect(page.locator('.cv-option[aria-pressed="true"]', { hasText: 'Pause en haut' })).toBeVisible();
+  await page.screenshot({ path: process.env.CAPTURES ? `${process.env.CAPTURES}/8-tractions-pause-en-haut.png` : undefined });
+});

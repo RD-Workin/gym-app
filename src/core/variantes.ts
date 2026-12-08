@@ -51,6 +51,8 @@ export function prisesParDefaut(nom: string): string[] {
 export function executionsParDefaut(nom: string): string[] {
   const n = sansAccents(nom);
   if (/developpe (couche|incline|decline)|bench press/.test(n)) return ['pause sur les pecs'];
+  // Tractions : pause menton au-dessus de la barre (le pendant de la pause sur les pecs au développé couché).
+  if (/traction|pull[- ]?up|chin[- ]?up/.test(n) && !/australienne|inversee/.test(n)) return ['pause en haut'];
   return [];
 }
 
