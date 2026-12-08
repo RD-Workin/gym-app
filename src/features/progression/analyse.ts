@@ -287,3 +287,108 @@ export function normaliserZones(pts: (Pt & { zone: Zone | null })[]): Pt[] {
   const ref = r.has('force') ? 'force' : [...r.keys()].sort((a, b) => ratios.get(b)!.length - ratios.get(a)!.length)[0];
   return pts.map(({ t, v, zone }) => ({ t, v: zone && r.has(zone) ? (v * r.get(ref)!) / r.get(zone)! : v }));
 }
+
+// ---------------------------------------------------------------- Vue d'ensemble
+
+/**
+ * Séries dures par muscle depuis `depuis` : séries de travail ou à l'échec, RIR ≤ 4 ou non noté.
+ * Comptage fractionné (Pelland 2026) : 1 pour le muscle principal (1er de la liste), 0,5 pour les suivants ;
+ * une dégressive compte moitié. Échauffement et séries tenues exclus.
+ */
+export function seriesDuresParMuscle(
+  series: Pick<Serie, 'exerciceId' | 'type' | 'rir' | 'dureeSec' | 'faiteLe'>[],
+  exercices: Map<Id, { groupesMusculaires: string[] }>,
+  depuis: string,
+): { groupe: string; series: number }[] {
+  const acc = new Map<string, number>();
+  for (const s of series) {
+    if (s.faiteLe < depuis || s.type === 'echauffement' || (s.rir != null && s.rir > 4)) continue;
+    const g = exercices.get(s.exerciceId)?.groupesMusculaires;
+    if (!g?.length) continue;
+    const poidsSerie = s.type === 'degressive' ? 0.5 : 1;
+    g.forEach((m, i) => acc.set(m, (acc.get(m) ?? 0) + poidsSerie * (i === 0 ? 1 : 0.5)));
+  }
+  return [...acc].map(([groupe, series]) => ({ groupe, series })).sort((a, b) => b.series - a.series);
+}
+
+/** Repère hebdomadaire (Pelland 2026, Schoenfeld 2017) : < 5 peu, 5-10 rentable, 10-20 cible, > 20 rendement décroissant. */
+export const repereSeries = (n: number): 'peu' | 'rentable' | 'cible' | 'beaucoup' => (n < 5 ? 'peu' : n < 10 ? 'rentable' : n <= 20 ? 'cible' : 'beaucoup');
+
+export interface SyntheseExercice {
+  /** Force estimée en tendance (kg), ou meilleure tenue (s) pour un exercice tenu. */
+  niveau: number | null;
+  evolution: Evolution | null;
+  /** Valeurs pour une mini-courbe (tendance), de la plus ancienne à la plus récente. */
+  spark: number[];
+  zone: Zone | null;
+  tenu: boolean;
+  /** Date du meilleur niveau atteint (pour « pas de nouveau max depuis… »). */
+  dateMax: number | null;
+  nbSeances: number;
+}
+
+/** Synthèse d'un exercice (une version) sur la période : ce qu'affichent le Résumé et la liste Exercices. */
+export function syntheseExercice(points: PointSeance[], debut: number): SyntheseExercice {
+  const pf = pointsForce(points);
+  const tenu = pf.length > 0 && pf.every((p) => p.force == null) && points.some((p) => p.dureeMax != null);
+  const brutes = tenu
+    ? points.filter((p) => p.dureeMax != null).map((p) => ({ t: new Date(p.date).getTime(), v: p.dureeMax!, zone: null }))
+    : pf.filter((p) => p.force != null).map((p) => ({ t: p.t, v: p.force!, zone: p.zone }));
+  const valeurs = tenu ? brutes : normaliserZones(brutes);
+  const l = lisser(valeurs);
+  const dans = l.filter((p) => p.t >= debut);
+  let dateMax: number | null = null;
+  let max = -Infinity;
+  for (const p of brutes) if (p.v > max) { max = p.v; dateMax = p.t; }
+  return {
+    niveau: l.at(-1)?.v ?? null,
+    evolution: evolution(valeurs, debut, tenu ? { hausse: 0.1, baisse: -0.1 } : undefined),
+    spark: dans.map((p) => p.v),
+    zone: pf.at(-1)?.zone ?? null,
+    tenu,
+    dateMax,
+    nbSeances: points.length,
+  };
+}
+
+export interface MeilleureSerie {
+  /** Force estimée (kg) ou plus longue tenue (s). */
+  valeur: number;
+  tenu: boolean;
+  serie: Serie;
+  zone: Zone | null;
+}
+
+/** Meilleure série d'un exercice dans une séance : force estimée, sinon tenue, sinon charge la plus lourde. */
+export function meilleureDeSeance(series: Serie[], poidsKg?: number): MeilleureSerie | null {
+  const zone = zoneDesSeries(series);
+  let m: MeilleureSerie | null = null;
+  for (const s of series) {
+    if (s.type === 'echauffement') continue;
+    if (enDuree(s)) {
+      if (!m || (m.tenu && s.dureeSec! > m.valeur)) m = { valeur: s.dureeSec!, tenu: true, serie: s, zone };
+      continue;
+    }
+    const v = forceEstimee(s, poidsKg) ?? chargeEffective(s, poidsKg) ?? 0;
+    if (!m || m.tenu || v > m.valeur) m = { valeur: v, tenu: false, serie: s, zone };
+  }
+  return m;
+}
+
+/**
+ * « Le même jour, avant » : pour un exercice (et sa version), la dernière séance du même type
+ * faite au plus tard `mois` mois avant `date`. `null` si l'exercice n'était pas encore pratiqué.
+ */
+export function seanceDuMemeTypeAvant(
+  points: PointSeance[],
+  zone: Zone | null,
+  date: string,
+  mois: number,
+): PointSeance | null {
+  const limite = new Date(date);
+  limite.setMonth(limite.getMonth() - mois);
+  const iso = limite.toISOString();
+  let res: PointSeance | null = null;
+  for (const p of points) if (p.date <= iso && zoneDesSeries(p.series) === zone && (!res || p.date > res.date)) res = p;
+  return res;
+}

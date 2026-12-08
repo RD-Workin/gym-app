@@ -177,3 +177,16 @@ export function Barres({ valeurs, libelles, label }: { valeurs: number[]; libell
     </div>
   );
 }
+
+/** Mini-courbe de tendance (listes Résumé et Exercices). */
+export function Spark({ valeurs, ton = 'neutre' }: { valeurs: number[]; ton?: 'progres' | 'neutre' | 'alerte' }) {
+  if (valeurs.length < 2) return <span class="prog-spark" aria-hidden="true" />;
+  const mn = Math.min(...valeurs);
+  const mx = Math.max(...valeurs);
+  const d = valeurs.map((v, i) => `${i ? 'L' : 'M'}${(2 + (i * 52) / (valeurs.length - 1)).toFixed(1)},${(21 - ((v - mn) / (mx - mn || 1)) * 18).toFixed(1)}`).join('');
+  return (
+    <svg class={`prog-spark prog-spark-${ton}`} width="56" height="24" viewBox="0 0 56 24" aria-hidden="true">
+      <path d={d} pathLength={1} class="prog-trace" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  );
+}

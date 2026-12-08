@@ -94,6 +94,10 @@ export const LEXIQUE = {
     terme: 'Tendance',
     definition: 'Ta force lissée sur les dernières semaines : une séance ratée ou plus légère ne la fait pas plonger. « En hausse » à partir de +2,5 %, « En baisse » à partir de −3 %, entre les deux « Stable » (ta force varie naturellement d’environ 4 % d’un jour à l’autre).',
   },
+  seriesDures: {
+    terme: 'Séries dures',
+    definition: 'Les séries de travail menées assez près de l’échec (4 reps en réserve ou moins, ou RIR non noté). Ce sont elles qui font progresser. Un exercice compte 1 série pour son muscle principal et une demi-série pour les autres muscles qu’il sollicite.',
+  },
 } as const;
 
 export type MotLexique = keyof typeof LEXIQUE;

@@ -2,6 +2,7 @@
 // Charge effective et 1RM : règles partagées de src/core/calculs.ts (01).
 import { chargeEffective, enDuree, fmtDuree, signeLest, unRmEstime } from '../../core/calculs';
 import type { Exercice, Id, Seance, Serie } from '../../core/types';
+import { zoneDesSeries } from './analyse';
 
 /** `duree` : exercices tenus en secondes (gainage, dead hang…). */
 export type Mesure = 'un_rm' | 'charge_max' | 'volume' | 'duree';
@@ -388,7 +389,7 @@ export interface ProgresSeance {
 
 /**
  * Pour chaque séance, combien d'exercices ont progressé par rapport à la séance précédente du même
- * exercice (et de la même variante), et combien ont battu un record. Écart de moins de 0,5 % = stable.
+ * exercice (même variante, même type de séance : force, masse ou endurance), et combien ont battu un record. Écart de moins de 0,5 % = stable.
  */
 export function progresParSeance(series: Serie[], seances: Map<Id, Pick<Seance, 'debut'>>, poids: Map<Id, number | undefined>): Map<Id, ProgresSeance> {
   const res = new Map<Id, ProgresSeance>();
@@ -398,14 +399,15 @@ export function progresParSeance(series: Serie[], seances: Map<Id, Pick<Seance, 
     return p;
   };
   // Meilleure valeur de chaque exercice dans chaque séance.
-  const parCle = new Map<string, Map<Id, { un: number | null; charge: number | null; reps: number; duree: number }>>();
+  const parCle = new Map<string, Map<Id, { un: number | null; charge: number | null; reps: number; duree: number; series: Serie[] }>>();
   for (const s of series) {
     if (!estDeTravail(s)) continue;
     const cle = cleVariante(s);
     let m = parCle.get(cle);
     if (!m) parCle.set(cle, (m = new Map()));
     const p = poids.get(s.seanceId);
-    const v = m.get(s.seanceId) ?? { un: null, charge: null, reps: 0, duree: 0 };
+    const v = m.get(s.seanceId) ?? { un: null, charge: null, reps: 0, duree: 0, series: [] };
+    v.series.push(s);
     if (enDuree(s)) {
       v.duree = Math.max(v.duree, s.dureeSec!);
       m.set(s.seanceId, v);
@@ -421,10 +423,15 @@ export function progresParSeance(series: Serie[], seances: Map<Id, Pick<Seance, 
   const date = (id: Id) => seances.get(id)?.debut ?? '';
   for (const m of parCle.values()) {
     const ordre = [...m.keys()].sort((a, b) => date(a).localeCompare(date(b)));
+    // On compare à la dernière séance du même type (force, masse, endurance) : une séance volume n'est pas une baisse.
+    const derniere = new Map<string, Id>();
     for (let i = 0; i < ordre.length; i++) {
       de(ordre[i]);
-      if (i === 0) continue;
-      const a = m.get(ordre[i - 1])!;
+      const zone = zoneDesSeries(m.get(ordre[i])!.series) ?? '';
+      const precedente = derniere.get(zone);
+      derniere.set(zone, ordre[i]);
+      if (!precedente) continue;
+      const a = m.get(precedente)!;
       const b = m.get(ordre[i])!;
       // Même mesure des deux côtés : 1RM, sinon charge, sinon durée tenue, sinon reps.
       const [va, vb] =

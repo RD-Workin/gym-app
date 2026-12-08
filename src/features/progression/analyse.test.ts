@@ -138,3 +138,22 @@ describe('normaliserZones', () => {
     expect(l.at(-1)!).toBeGreaterThan(98);
   });
 });
+
+describe('seriesDuresParMuscle', () => {
+  it('compte 1 pour le muscle principal, 0,5 pour les autres, RIR > 4 exclu', async () => {
+    const { seriesDuresParMuscle } = await import('./analyse');
+    const ex = new Map([['dc', { groupesMusculaires: ['pectoraux', 'triceps'] }]]);
+    const r = seriesDuresParMuscle([serie({ faiteLe: '2026-12-01' }), serie({ faiteLe: '2026-12-01', type: 'degressive' }), serie({ faiteLe: '2026-12-01', rir: 6 }), serie({ faiteLe: '2026-12-01', type: 'echauffement' })], ex, '2026-11-30');
+    expect(r).toEqual([{ groupe: 'pectoraux', series: 1.5 }, { groupe: 'triceps', series: 0.75 }]);
+  });
+});
+
+describe('seanceDuMemeTypeAvant', () => {
+  it('dernière séance du même type au moins N mois avant', async () => {
+    const { seanceDuMemeTypeAvant } = await import('./analyse');
+    const pts = [point(0, [serie({ reps: 5 })]), point(10, [serie({ reps: 10 })]), point(20, [serie({ reps: 5 })]), point(100, [serie({ reps: 5 })])];
+    expect(seanceDuMemeTypeAvant(pts, 'force', pts[3].date, 2)?.seanceId).toBe('j20');
+    expect(seanceDuMemeTypeAvant(pts, 'masse', pts[3].date, 2)?.seanceId).toBe('j10');
+    expect(seanceDuMemeTypeAvant(pts, 'force', pts[3].date, 6)).toBeNull();
+  });
+});

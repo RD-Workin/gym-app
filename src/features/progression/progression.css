@@ -128,3 +128,42 @@
 .prog-entete { align-items: flex-start; gap: var(--e-2); }
 .prog-entete > div:first-child { flex: 1; min-width: 0; }
 .prog-entete .ui-surtitre { white-space: nowrap; }
+
+/* Résumé */
+.prog-verdict { display: grid; gap: 4px; padding: 18px; border-radius: var(--r-md); background: linear-gradient(160deg, #16261f 0%, var(--c-surface) 65%); }
+.prog-verdict-ligne { display: flex; align-items: baseline; gap: 10px; }
+.prog-verdict-chiffre { font-size: 48px; font-weight: 800; line-height: 1; }
+.prog-verdict-mot { font-size: var(--t-lg); font-weight: 700; }
+.prog-verdict-texte { margin: 0; font-size: var(--t-sm); color: var(--c-attenue); }
+.prog-tuile-or > .ui-carte { height: 100%; box-shadow: inset 0 0 0 1.5px var(--c-record); }
+.prog-carte-titre { font-weight: 700; }
+.prog-petit { font-size: var(--t-xs); }
+.prog-muscles { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.prog-muscles button { width: 100%; min-height: 40px; display: grid; grid-template-columns: 6.5em 1fr 2.6em; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.prog-muscles .prog-groupe-val { text-align: right; font-weight: 700; }
+.prog-jauge-bande { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, transparent 41.67%, rgba(61, 220, 151, 0.16) 41.67%, rgba(61, 220, 151, 0.16) 83.33%, transparent 83.33%), var(--c-surface-2); }
+.prog-jauge-rempli { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transform-origin: left; animation: prog-jauge 420ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
+.prog-jauge-rempli.peu { background: #5fa8ff; }
+.prog-jauge-rempli.rentable { background: #8fd6b6; }
+.prog-jauge-rempli.cible { background: var(--c-progres); }
+.prog-jauge-rempli.beaucoup { background: var(--c-alerte); }
+@keyframes prog-jauge { from { transform: scaleX(0); } }
+.prog-spark { display: inline-block; width: 56px; height: 24px; flex: none; }
+.prog-spark path { stroke: var(--c-attenue); }
+.prog-spark-progres path { stroke: var(--c-progres); }
+.prog-spark-alerte path { stroke: var(--c-alerte); }
+.prog-fin-ex { display: grid; justify-items: end; gap: 2px; min-width: 4.5em; }
+.prog-recherche { display: grid; gap: 4px; font-size: var(--t-sm); }
+.prog-recherche input { min-height: var(--cible); border-radius: 12px; border: 1px solid var(--c-trait); background: var(--c-surface); color: var(--c-texte); padding: 0 14px; font: inherit; font-size: 16px; }
+.prog-tri { align-items: center; font-size: var(--t-sm); }
+
+/* Calendrier : « le même type de séance, avant » */
+.cal-reculs { display: flex; gap: 6px; }
+.cal-reculs .prog-puce { min-height: 32px; padding: 0 10px; }
+.cal-avant { list-style: none; margin: 0; padding: 0; display: grid; }
+.cal-avant li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--c-surface-2); }
+.cal-avant-nom { font-weight: 700; }
+.cal-avant-gain { font-size: var(--t-lg); font-weight: 800; }
+.cal-avant-detail { grid-column: 1 / -1; font-size: var(--t-sm); }
+.cal-avant-apres { color: var(--c-texte); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .prog-jauge-rempli { animation: none; } }
