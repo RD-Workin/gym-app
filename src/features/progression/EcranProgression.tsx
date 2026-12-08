@@ -19,6 +19,7 @@ import {
   type RecordPerso,
 } from './calculs';
 import { Barres } from './Courbe';
+import { NOM_ZONE, pointsForce, precedenteMemeZone } from './analyse';
 import { Calendrier } from './Calendrier';
 import { useDonneesProgression, type DonneesProgression } from './donnees';
 import { FicheProgression } from './FicheProgression';
@@ -83,8 +84,12 @@ function VueExercices({ d, ouvrir }: { d: DonneesProgression; ouvrir: (id: Id) =
         const pts = pointsExercice(d.series, d.seancesParId, d.poids, id, null);
         const tous = pts.length ? pts : pointsExercice(d.series, d.seancesParId, d.poids, id);
         const der = tous[tous.length - 1];
-        const avant = tous[tous.length - 2];
-        return { id, nom: d.exercices.get(id)?.nom ?? 'Exercice supprimé', der, avant, nb: tous.length };
+        // Comparer à la dernière séance du même type (force / masse / endurance) : une séance volume n'est pas une baisse.
+        const pf = pointsForce(tous);
+        const i = pf.length - 1;
+        const avantZone = i >= 0 ? precedenteMemeZone(pf, i) : undefined;
+        const avant = avantZone?.point;
+        return { id, nom: d.exercices.get(id)?.nom ?? 'Exercice supprimé', der, avant, nb: tous.length, zone: pf[i]?.zone ?? null, force: pf[i]?.force ?? null, forceAvant: avantZone?.force ?? null };
       })
       .filter((l) => l.der)
       .sort((a, b) => b.der.date.localeCompare(a.der.date));
@@ -97,19 +102,24 @@ function VueExercices({ d, ouvrir }: { d: DonneesProgression; ouvrir: (id: Id) =
       {lignes.map((l) => {
         // Exercice tenu (gainage, dead hang…) : la plus longue tenue, en secondes.
         const tenu = l.der.unRm == null && l.der.chargeMax == null && l.der.dureeMax != null;
-        const v = tenu ? l.der.dureeMax : (l.der.unRm ?? l.der.chargeMax);
-        const av = l.avant ? (tenu ? l.avant.dureeMax : l.der.unRm != null ? l.avant.unRm : l.avant.chargeMax) : null;
+        const v = tenu ? l.der.dureeMax : (l.force ?? l.der.chargeMax);
+        const av = l.avant ? (tenu ? l.avant.dureeMax : l.force != null ? l.forceAvant : l.avant.chargeMax) : null;
         const delta = v != null && av != null ? v - av : 0;
         return (
           <ElementListe
             key={l.id}
             onClick={() => ouvrir(l.id)}
             titre={l.nom}
-            detail={`${l.nb} séance${l.nb > 1 ? 's' : ''} · ${dateCourte(l.der.date)}`}
+            detail={
+              <>
+                {l.zone && !tenu && <span class={`prog-zone prog-zone-${l.zone}`}>{NOM_ZONE[l.zone]} </span>}
+                {`${l.nb} séance${l.nb > 1 ? 's' : ''} · ${dateCourte(l.der.date)}`}
+              </>
+            }
             fin={
               <>
                 {v != null && <span class="ui-chiffre prog-val">{tenu ? fmtDuree(v) : kg(v)}</span>}
-                {Math.abs(delta) >= (tenu ? 1 : 0.5) && <Puce ton={delta > 0 ? 'progres' : 'alerte'}>{delta > 0 ? '▲' : '▼'}</Puce>}
+                {Math.abs(delta) >= (tenu ? 1 : Math.max(0.5, (av ?? 0) * 0.01)) && <Puce ton={delta > 0 ? 'progres' : 'alerte'}>{delta > 0 ? '▲' : '▼'}</Puce>}
                 <span class="ui-element-chevron prog-chevron"><Icone nom="chevron" /></span>
               </>
             }

@@ -83,6 +83,18 @@ export const LEXIQUE = {
     terme: 'Séance en progrès',
     definition: 'Au moins un exercice fait mieux que la dernière fois : 1RM estimé plus haut, sinon charge plus lourde, sinon plus de répétitions.',
   },
+  forceEstimee: {
+    terme: 'Force estimée',
+    definition: 'Ton max sur 1 rep, calculé à partir de ta meilleure série (ex. 80 kg × 5 reps ≈ 93 kg). Si tu notes le RIR, il compte : 5 reps avec 2 en réserve valent 7 reps possibles. Calculée jusqu’à 10 reps, au-delà la formule devient trop imprécise. Elle permet de comparer une séance lourde et une séance plus légère.',
+  },
+  zone: {
+    terme: 'Force, Masse, Endurance',
+    definition: 'Le type de séance, déduit de tes reps sur l’exercice : 6 reps ou moins en moyenne = Force, 7 à 14 = Masse, 15 et plus = Endurance. Une séance Masse est plus légère qu’une séance Force : ce n’est pas une baisse.',
+  },
+  tendance: {
+    terme: 'Tendance',
+    definition: 'Ta force lissée sur les dernières semaines : une séance ratée ou plus légère ne la fait pas plonger. « En hausse » à partir de +2,5 %, « En baisse » à partir de −3 %, entre les deux « Stable » (ta force varie naturellement d’environ 4 % d’un jour à l’autre).',
+  },
 } as const;
 
 export type MotLexique = keyof typeof LEXIQUE;
