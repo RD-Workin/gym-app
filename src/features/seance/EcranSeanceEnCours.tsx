@@ -528,8 +528,8 @@ function SeanceActive({ seance }: { seance: Seance }) {
             </div>
             {proposition && (
               <div class="sc-attenue sc-propose">
-                Proposé aujourd'hui : <b class="sc-num">{resumeProposition(proposition)}</b>{' '}
-                <Aide libelle="charge proposée" texte={`${proposition.raison} ${LEXIQUE.chargeProposee.definition}`} />
+                Proposé aujourd’hui : <b class="sc-num">{resumeProposition(proposition)}</b>{' '}
+                <Aide libelle="charge proposée" texte={`${proposition.raison} La règle : ${LEXIQUE.chargeProposee.definition.charAt(0).toLowerCase()}${LEXIQUE.chargeProposee.definition.slice(1)}`} />
               </div>
             )}
             {cible && (

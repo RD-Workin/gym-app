@@ -91,6 +91,7 @@ export function Stepper({ valeur, onChange, unite, pas = 1, min = 0, max = 999, 
           inputMode="decimal"
           enterKeyHint="done"
           value={texte}
+          class={texte.length > 3 ? 'long' : undefined}
           onInput={(e) => setTexte((e.target as HTMLInputElement).value)}
           onBlur={valider}
           onFocus={(e) => (e.target as HTMLInputElement).select()}

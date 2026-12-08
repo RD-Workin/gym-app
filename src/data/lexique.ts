@@ -40,7 +40,7 @@ export const LEXIQUE = {
   chargeProposee: {
     terme: 'Proposé aujourd’hui',
     definition:
-      'La règle : quand tu atteins le haut de la plage de reps sur toutes les séries, la charge monte d’un cran et tu repars au bas de la plage ; sinon tu gardes la charge et vises une rep de plus. On ne compare qu’aux séances du même objectif (force, masse ou endurance). Les séries sont déjà préremplies, tu peux tout changer.',
+      'Quand tu atteins le haut de la plage de reps sur toutes les séries, la charge monte d’un cran ; sinon, même charge et une rep de plus. Calculé d’après tes séances du même objectif (force, masse ou endurance).',
   },
   cible: { terme: 'Cible', definition: 'Ce que prévoit le modèle, par exemple 3 × 8-10 : 3 séries de 8 à 10 répétitions.' },
   superset: { terme: 'Superset', definition: 'Deux exercices enchaînés sans repos entre eux ; le repos vient après le second.' },

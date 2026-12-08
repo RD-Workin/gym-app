@@ -25,7 +25,7 @@ test('séance suivante : charge montée d’un cran quand le haut de la plage es
 
   await lancerPush();
   await page.getByRole('button', { name: 'Passer' }).click({ timeout: 2000 }).catch(() => {});
-  await expect(page.locator('.sc-propose')).toContainText('Proposé aujourd’hui : 62,5 kg × 6-6-6-6'.replace('’', "'"));
+  await expect(page.locator('.sc-propose')).toContainText('Proposé aujourd’hui : 62,5 kg · 6-6-6-6');
   await expect(page.locator('#sc-kg')).toHaveValue('62,5');
   await expect(page.locator('#sc-reps')).toHaveValue('6');
   await page.screenshot({ path: process.env.CAPTURES ? `${process.env.CAPTURES}/1-charge-proposee.png` : undefined });

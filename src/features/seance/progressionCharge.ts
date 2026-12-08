@@ -190,7 +190,7 @@ export function proposer(o: {
   };
 }
 
-/** « 62,5 kg × 8-8-8 » (charges groupées), « 45-45 s ». */
+/** « 62,5 kg · 8-8-8 » (même format que « Dernière fois ») (charges groupées), « 45-45 s ». */
 export function resumeProposition(p: Proposition): string {
   const parts: { c?: number; v: number[] }[] = [];
   for (const s of p.series) {
@@ -204,7 +204,7 @@ export function resumeProposition(p: Proposition): string {
     .map((x) => {
       const reps = `${x.v.join('-')}${tenu ? ' s' : ''}`;
       if (mode === 'sans_charge' || (tenu && !x.c)) return reps;
-      return `${mode === 'lest' ? signeLest(x.c ?? 0) : ''}${fmt(x.c ?? 0)} ${uniteCharge(mode)} × ${reps}`;
+      return `${mode === 'lest' ? signeLest(x.c ?? 0) : ''}${fmt(x.c ?? 0)} ${uniteCharge(mode)} · ${reps}`;
     })
     .join(' / ');
 }

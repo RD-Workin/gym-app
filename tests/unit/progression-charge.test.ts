@@ -35,7 +35,7 @@ describe('proposition du jour (double progression)', () => {
     const p = proposer({ ...base, historique: [[s(10, 60), s(10, 60), s(10, 60)]] })!;
     expect(p.decision).toBe('monter');
     expect(p.series.map((x) => [x.chargeKg, x.reps])).toEqual([[62.5, 8], [62.5, 8], [62.5, 8]]);
-    expect(resumeProposition(p)).toBe('62,5 kg × 8-8-8');
+    expect(resumeProposition(p)).toBe('62,5 kg · 8-8-8');
   });
   it('dans la plage : même charge, +1 rep par série sans dépasser le haut', () => {
     const p = proposer({ ...base, historique: [[s(10, 60), s(9, 60), s(8, 60)]] })!;
@@ -73,7 +73,7 @@ describe('proposition du jour (double progression)', () => {
   it('lest : le cran porte sur la charge réelle (poids du corps + lest)', () => {
     const p = proposer({ ...base, mode: 'lest', pas: 1, poidsCorporelKg: 80, historique: [[s(10, 0, 'lest'), s(10, 0, 'lest'), s(10, 0, 'lest')]] })!;
     expect(p.series[0]).toMatchObject({ chargeKg: 2, reps: 8 });
-    expect(resumeProposition(p)).toBe('+2 kg de lest × 8-8-8');
+    expect(resumeProposition(p)).toBe('+2 kg de lest · 8-8-8');
   });
   it('aide (lest négatif) : moins d’aide quand la plage est atteinte', () => {
     const p = proposer({ ...base, mode: 'lest', pas: 1, poidsCorporelKg: 80, historique: [[s(10, -20, 'lest'), s(10, -20, 'lest'), s(10, -20, 'lest')]] })!;
