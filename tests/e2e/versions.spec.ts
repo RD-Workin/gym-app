@@ -38,6 +38,7 @@ test('séance : choisir une version avant de valider', async ({ page }) => {
   await page.goto('./#/seance');
   await page.locator('a[href*="/seance/apercu/"]').first().click();
   await page.getByRole('button', { name: /^Démarrer / }).click();
+  await page.locator('.sc-exo-ligne').first().click();
   await expect(page.getByRole('button', { name: 'Valider la série' })).toBeEnabled();
   const choix = page.locator('.cv');
   await expect(choix).toBeVisible();
@@ -79,6 +80,7 @@ test('composer une séance : choisir la version de chaque exercice', async ({ pa
   await expect(ligne(2).getByRole('button', { name: /Explosives/ })).toBeVisible();
   await page.locator('.mo-liste').screenshot({ path: process.env.CAPTURES ? `${process.env.CAPTURES}/7-composer-versions-repliees.png` : undefined });
   await page.getByRole('button', { name: 'Enregistrer et démarrer' }).click();
+  await page.locator('.sc-exo-ligne').first().click();
   // En séance, le 1er exercice est déjà en « Pause sur les pecs ».
   await expect(page.locator('.cv-option[aria-pressed="true"]', { hasText: 'Pause sur les pecs' })).toBeVisible();
 });

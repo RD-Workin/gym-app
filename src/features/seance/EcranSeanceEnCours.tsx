@@ -4,13 +4,13 @@ import { Aide, PanneauConseils } from '../../ui';
 import { EQUIPEMENTS } from '../../data/groupes';
 import { CONSEILS_SEANCE, conseilsExercice } from '../../data/conseils';
 import { LEXIQUE } from '../../data/lexique';
-import { Bouton, Carte, ElementListe, IndicationLest, Liste, Onglets, Puce, Stepper, ToastRecord } from '../../ui';
+import { Bouton, Carte, ElementListe, Icone, IndicationLest, Liste, Onglets, Puce, Stepper, ToastRecord } from '../../ui';
 import { LEST_MAX_KG, LEST_MIN_KG, uniteCharge } from '../../core/calculs';
 import { db } from '../../core/db';
 import { maintenant, nouvelId } from '../../core/ids';
 import { lien, naviguer } from '../../core/router';
 import { seanceEnCours, useRequete } from '../../core/requetes';
-import { braisesSur, bulle, COULEURS_PROGRES, ecraser, eclatSur, feuArtifice, sauter, vibrer } from '../../anim';
+import { Anneau, braisesSur, bulle, COULEURS_PROGRES, ecraser, eclatSur, feuArtifice, sauter, vibrer } from '../../anim';
 import { objectifAtteintPar } from '../objectifs/objectifs';
 import { recordsDeLaSerie } from '../progression/donnees';
 import type { Exercice, Modele, Seance, Serie, Variante } from '../../core/types';
@@ -112,7 +112,7 @@ function Demarrage() {
       <h1>Séance</h1>
       <p class="sc-attenue sc-intro">
         {avecHabitudes ? 'Refais une séance que tu fais souvent, ou choisis une séance type ' : 'Choisis une séance type '}
-        <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, l'app te guide exercice par exercice.
+        <Aide mot="modele" /> pour voir ses exercices, la modifier ou la démarrer. Pendant la séance, tu fais les exercices dans l’ordre que tu veux.
       </p>
       {premiere && (
         <Carte titre="Ta première séance" ton="mise-en-avant">
@@ -286,6 +286,10 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const [occupe, setOccupe] = useState(false);
   /** Dernière série validée : elle « s'imprime » dans la liste. */
   const [nouvelle, setNouvelle] = useState<string>();
+  /** Exercice bouclé qu'on prolonge (« Ajouter une série ») : la saisie revient. */
+  const [enPlus, setEnPlus] = useState(false);
+  /** Exercice qui vient de passer dans « Faits » : sa ligne s'imprime et sa coche se dessine. */
+  const [justeFini, setJusteFini] = useState<string>();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -310,7 +314,26 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const nom = (i: number) => exercices.get(plan.blocs[i]?.exerciceId)?.nom ?? 'Exercice';
   // Seules les séries de travail comptent pour la cible (l'échauffement est en plus).
   const nbFaites = (i: number) => series.filter((s) => s.exerciceId === plan.blocs[i].exerciceId && s.type !== 'echauffement').length;
-  const groupeFini = (g: number[]) => g.every((i) => nbFaites(i) >= (plan.blocs[i].seriesCibles ?? Infinity));
+  // Fait = toutes ses séries cibles, ou rangé à la main (« J'ai fini cet exercice »).
+  const blocFini = (i: number) => nbFaites(i) >= (plan.blocs[i].seriesCibles ?? Infinity) || !!plan.finis?.includes(plan.blocs[i].id);
+  const groupeFini = (g: number[]) => g.every(blocFini);
+  const cleGroupe = (g: number[]) => plan.blocs[g[0]]?.id ?? '';
+  /** Ouvre un exercice (ou un superset) de la liste. Déjà fait : la saisie s'ouvre quand même, pour ajouter une série. */
+  const ouvrir = (i: number) => {
+    setEdition(undefined);
+    setEnPlus(groupeFini(grps.find((g) => g.includes(i)) ?? [i]));
+    setJusteFini(undefined);
+    setPlan({ ...plan, actif: i, ouvert: true });
+  };
+  /** Retour à la liste ; l'exercice qu'on quitte, s'il est fait, s'imprime dans « Faits ». */
+  const versListe = (p: PlanSeance = plan) => {
+    const g = groupes(p.blocs).find((x) => x.includes(p.actif));
+    setEdition(undefined);
+    setEnPlus(false);
+    setJusteFini(g && g.every((i) => nbFaites(i) >= (p.blocs[i].seriesCibles ?? Infinity) || !!p.finis?.includes(p.blocs[i].id)) ? p.blocs[g[0]].id : undefined);
+    setPlan({ ...p, ouvert: false });
+  };
+  const finirExercice = () => versListe({ ...plan, finis: [...new Set([...(plan.finis ?? []), ...grp.map((i) => plan.blocs[i].id)])] });
 
   const terminer = async () => {
     const msg = series.length ? 'Terminer la séance ?' : 'Aucune série notée : abandonner cette séance ?';
@@ -326,20 +349,21 @@ function SeanceActive({ seance }: { seance: Seance }) {
     // Déjà dans la séance : on y retourne (ses séries restent modifiables) au lieu d'en créer un deuxième.
     const existant = plan.blocs.findIndex((b) => b.exerciceId === e.id);
     if (existant >= 0) {
-      setEdition(undefined);
-      setPlan({ ...plan, actif: existant });
+      ouvrir(existant);
       setChoix(false);
       return;
     }
     const blocs = [...plan.blocs, { id: nouvelId(), exerciceId: e.id }];
-    setPlan({ ...plan, blocs, actif: blocs.length - 1 });
+    setEdition(undefined);
+    setEnPlus(false);
+    setPlan({ ...plan, blocs, actif: blocs.length - 1, ouvert: true });
     setChoix(false);
   };
 
   const retirerExercice = () => {
     if (!bloc || faites.length) return;
     const blocs = plan.blocs.filter((_, i) => i !== plan.actif);
-    setPlan({ ...plan, blocs, actif: Math.max(0, Math.min(plan.actif, blocs.length - 1)) });
+    setPlan({ ...plan, blocs, actif: Math.max(0, Math.min(plan.actif, blocs.length - 1)), ouvert: false });
   };
 
   const valider = async (e?: Event) => {
@@ -358,6 +382,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
       eclatSur(bouton, { nombre: 30, onde: true });
       const rang = travailFaites.length;
       const serie = await enregistrerSerie(seance.id, bloc, saisie);
+      setEnPlus(false);
       // Échauffement : on reste sur l'exercice.
       if (serie?.type === 'echauffement') {
         setNouvelle(serie.id);
@@ -376,12 +401,12 @@ function SeanceActive({ seance }: { seance: Seance }) {
             eclatSur(point, { nombre: 26, force: 5, couleurs: COULEURS_PROGRES, onde: true });
             braisesSur(point, 10);
           }, 120);
-          const toutFini = grps.every((g, k) => g.every((i) => nbFaites(i) + (k === gi && i === plan.actif ? 1 : 0) >= (plan.blocs[i].seriesCibles ?? Infinity)));
+          const toutFini = grps.every((g, k) => g.every((i) => blocFini(i) || (k === gi && i === plan.actif)));
           if (toutFini) {
             bulle(bouton, 'Séance complète !', 'record', mieux ? 650 : 0);
             feuArtifice(3);
             vibrer([20, 80, 20, 80, 40]);
-          } else bulle(bouton, "Exercice bouclé", "action", mieux ? 650 : 0);
+          } else vibrer([15, 60, 25]);
         }
         const recs = await recordsDeLaSerie(serie);
         const obj = await objectifAtteintPar(serie);
@@ -391,18 +416,10 @@ function SeanceActive({ seance }: { seance: Seance }) {
       if (exercice && saisie.reglagesMachine && saisie.reglagesMachine !== exercice.reglagesMachine) {
         await db.exercices.update(exercice.id, { reglagesMachine: saisie.reglagesMachine, modifieLe: maintenant() });
       }
-      // Suite : superset = exercice suivant du bloc ; sinon exercice suivant quand la cible est atteinte.
+      // Superset : on enchaîne sur l'exercice suivant du bloc. Pas d'exercice suivant imposé :
+      // une fois bouclé, la carte « Exercice bouclé » propose de choisir le prochain dans la liste.
       const pos = grp.indexOf(plan.actif);
-      let actif = plan.actif;
-      let finTour = true;
-      if (grp.length > 1 && pos < grp.length - 1) {
-        actif = grp[pos + 1];
-        finTour = false;
-      } else if (grp.length > 1) actif = grp[0];
-      const compte = (i: number) => nbFaites(i) + (i === plan.actif ? 1 : 0);
-      const fini = grp.every((i) => compte(i) >= (plan.blocs[i].seriesCibles ?? Infinity));
-      if (finTour && fini && grps[gi + 1]) actif = grps[gi + 1][0];
-      if (actif !== plan.actif) setPlan({ ...plan, actif });
+      if (grp.length > 1) setPlan({ ...plan, actif: grp[(pos + 1) % grp.length] });
     } finally {
       setOccupe(false);
     }
@@ -420,16 +437,13 @@ function SeanceActive({ seance }: { seance: Seance }) {
     if (v != null) setSaisie({ ...saisie, reglagesMachine: v.trim() || undefined });
   };
 
-  const allerGroupe = (g: number) => {
-    setEdition(undefined);
-    setPlan({ ...plan, actif: grps[g][0] });
-  };
+  const allerGroupe = (g: number) => ouvrir(grps[g][0]);
 
   // Échauffement proposé : premier exercice ou exercice à la barre, avant la 1re série, jamais imposé.
   const chargeTravail = bloc && reference ? preremplir(exercice, bloc, travailFaites, reference).chargeKg : undefined;
   const etapesProposees =
     bloc && proposerEchauffement && !edition && !etapesEchauf && !plan.echauffementPasse?.includes(bloc.id)
-      ? echauffementAProposer(exercice, gi === 0, faites, chargeTravail)
+      ? echauffementAProposer(exercice, !series.some((s) => s.exerciceId !== bloc.exerciceId), faites, chargeTravail)
       : [];
   const passerEchauffement = () => {
     if (!bloc) return;
@@ -460,17 +474,166 @@ function SeanceActive({ seance }: { seance: Seance }) {
   // Exercice tenu (gainage, dead hang…) : on note des secondes au lieu de reps.
   const tenu = saisie?.dureeSec != null;
 
+  const chrono = <span class="sc-num sc-chrono">{dureeTexte((now - new Date(seance.debut).getTime()) / 1000)}</span>;
+  const nbGroupesFaits = grps.filter(groupeFini).length;
+  const toutFait = grps.length > 0 && nbGroupesFaits === grps.length;
+
+  /* ---------- Liste : on choisit l'exercice à faire, dans l'ordre qu'on veut ---------- */
+  if (!plan.ouvert || !bloc) {
+    const restants = grps.filter((g) => !groupeFini(g));
+    const faits = grps.filter(groupeFini);
+    const nbSeries = series.filter((s) => s.type !== 'echauffement').length;
+    const nomGroupe = (g: number[]) => g.map(nom).join(' + ');
+    const cibleCourte = (i: number) => {
+      const b = plan.blocs[i];
+      if (!b.seriesCibles) return b.repsCibles ? `${cibleSansUnite(b.repsCibles)} ${uniteCible(exercices.get(b.exerciceId)?.enSecondes)}` : 'Séries libres';
+      return b.repsCibles ? `${b.seriesCibles} séries de ${cibleSansUnite(b.repsCibles)} ${uniteCible(exercices.get(b.exerciceId)?.enSecondes)}` : `${b.seriesCibles} séries`;
+    };
+    return (
+      <section class="sc sc-active sc-vue-liste">
+        {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
+        <div class="sc-entete">
+          <h2 class="sc-titre-seance">{titre}</h2>
+          {chrono}
+          <Bouton variante="secondaire" onClick={terminer}>
+            Terminer
+          </Bouton>
+        </div>
+        <BandeauContexte seance={seance} />
+
+        {grps.length === 0 ? (
+          <Carte titre="Séance libre">
+            <p class="sc-attenue">Touche « Ajouter un exercice » pour commencer. Tu peux en ajouter autant que tu veux, au fur et à mesure.</p>
+          </Carte>
+        ) : (
+          <div class="sc-bilan-liste">
+            <Anneau valeur={nbGroupesFaits} max={grps.length} taille={72} label={`${nbGroupesFaits} exercices faits sur ${grps.length}`}>
+              <span class="sc-anneau-chiffre">
+                {nbGroupesFaits}/{grps.length}
+              </span>
+            </Anneau>
+            <div class="sc-bilan-texte">
+              <b>{toutFait ? 'Tout est fait' : nbGroupesFaits === 0 && nbSeries === 0 ? 'Par quoi tu commences ?' : `Encore ${restants.length} exercice${restants.length > 1 ? 's' : ''}`}</b>
+              <span class="sc-attenue">
+                {nbSeries} série{nbSeries > 1 ? 's' : ''} notée{nbSeries > 1 ? 's' : ''} · {nbGroupesFaits} sur {grps.length} exercices faits
+              </span>
+            </div>
+          </div>
+        )}
+
+        {restants.length > 0 && (
+          <>
+            <div class="sc-ligne sc-section">
+              <span class="ui-surtitre">À faire · {restants.length}</span>
+              <span class="sc-attenue">Choisis dans l’ordre que tu veux</span>
+            </div>
+            <ul class="sc-exos">
+              {restants.map((g) => {
+                const n = g.reduce((a, i) => a + nbFaites(i), 0);
+                const cibles = g.reduce((a, i) => a + (plan.blocs[i].seriesCibles ?? 0), 0);
+                const enCours = n > 0;
+                return (
+                  <li key={cleGroupe(g)}>
+                    <button type="button" class={`sc-exo-ligne${enCours ? ' en-cours' : ''}`} onClick={() => ouvrir(g[0])} aria-label={`${enCours ? 'En cours' : 'À faire'} : ${nomGroupe(g)}`}>
+                      <span class="sc-statut">
+                        {enCours ? (
+                          <svg viewBox="0 0 36 36" aria-hidden="true">
+                            <circle class="sc-statut-fond" cx="18" cy="18" r="14" />
+                            <circle class="sc-statut-arc" cx="18" cy="18" r="14" stroke-dasharray="88" stroke-dashoffset={String(cibles ? 88 * (1 - Math.min(1, n / cibles)) : 44)} transform="rotate(-90 18 18)" />
+                          </svg>
+                        ) : (
+                          <svg viewBox="0 0 24 24" aria-hidden="true" class="sc-horloge">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                          </svg>
+                        )}
+                      </span>
+                      <span class="sc-exo-texte">
+                        <span class="sc-exo-nom">
+                          {nomGroupe(g)}
+                          {g.length > 1 && <span class="sc-exo-superset"> · superset</span>}
+                        </span>
+                        <span class="sc-exo-detail">{enCours ? `${n}${cibles ? ` / ${cibles}` : ''} série${n > 1 || cibles > 1 ? 's' : ''} · reprends où tu en étais` : cibleCourte(g[0])}</span>
+                      </span>
+                      <Icone nom="chevron" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+
+        {toutFait && (
+          <div class="sc-complete anim-zoom">
+            <span class="sc-complete-titre">Séance complète</span>
+            <span class="sc-attenue">Tous les exercices sont faits. Tu peux en ajouter un ou terminer.</span>
+            <Bouton taille="geant" class="anim-reflet" onClick={terminer}>
+              Terminer la séance
+            </Bouton>
+          </div>
+        )}
+
+        {faits.length > 0 && (
+          <>
+            <span class="ui-surtitre sc-surtitre-faits">Faits · {faits.length}</span>
+            <ul class="sc-exos">
+              {faits.map((g) => {
+                const vient = justeFini === cleGroupe(g);
+                const ses = series.filter((s) => s.type !== 'echauffement' && g.some((i) => plan.blocs[i].exerciceId === s.exerciceId));
+                const resume = g
+                  .map((i) => resumeSeries(ses.filter((s) => s.exerciceId === plan.blocs[i].exerciceId)))
+                  .filter(Boolean)
+                  .join(' + ');
+                return (
+                  <li key={cleGroupe(g)} class={vient ? 'anim-tampon' : undefined}>
+                    <button type="button" class="sc-exo-ligne fait" onClick={() => ouvrir(g[0])} aria-label={`Fait : ${nomGroupe(g)}. Toucher pour le reprendre`}>
+                      <span class="sc-statut">
+                        <svg class={`anim-coche${vient ? ' trace' : ''}`} viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                      <span class="sc-exo-texte">
+                        <span class="sc-exo-nom">{nomGroupe(g)}</span>
+                        <span class="sc-exo-detail sc-num">{resume || 'Aucune série'}</span>
+                      </span>
+                      <span class="sc-reprendre">Reprendre</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+
+        <div class="sc-bas">
+          <Bouton variante="contour" icone="plus" onClick={() => setChoix(true)}>
+            Ajouter un exercice
+          </Bouton>
+          <PanneauConseils fiche={CONSEILS_SEANCE} titre="Conseils de séance" />
+        </div>
+      </section>
+    );
+  }
+
+  /* ---------- Exercice ouvert : saisie des séries ---------- */
+  // Bouclé = toutes ses séries faites (ou rangé à la main) : on propose de choisir le prochain.
+  const boucle = groupeFini(grp) && !enPlus && !edition;
+  const restantsApres = grps.length - nbGroupesFaits;
+
   return (
     <section class="sc sc-active">
       {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
       <div class="sc-entete">
-        <h2 class="sc-titre-seance">{titre}</h2>
-        <span class="sc-num sc-chrono">{dureeTexte((now - new Date(seance.debut).getTime()) / 1000)}</span>
-        <Bouton variante="secondaire" onClick={terminer}>
-          Terminer
-        </Bouton>
+        <button type="button" class="sc-retour-liste" onClick={() => versListe()}>
+          <Icone nom="retour" />
+          Exercices
+          <span class="sc-retour-compte sc-num">
+            {nbGroupesFaits}/{grps.length} faits
+          </span>
+        </button>
+        {chrono}
       </div>
-      <BandeauContexte seance={seance} />
 
       {grps.length > 0 && (
         <div class="sc-points" aria-label={`Exercice ${gi + 1} sur ${grps.length}`}>
@@ -480,17 +643,12 @@ function SeanceActive({ seance }: { seance: Seance }) {
         </div>
       )}
 
-      {!bloc ? (
-        <Carte titre="Séance libre">
-          <p class="sc-attenue">Touche « Ajouter un exercice » en bas pour commencer.</p>
-        </Carte>
-      ) : (
+      {(
         <>
           <div class="sc-exo">
             <div class="sc-ligne">
               <span class="ui-surtitre">
-                Exercice {gi + 1} / {grps.length}
-                {grp.length > 1 ? ' · superset' : exercice ? ` · ${EQUIPEMENTS[exercice.equipement]}` : ''}
+                {grp.length > 1 ? 'Superset' : exercice ? EQUIPEMENTS[exercice.equipement] : ''}
                 {grp.length > 1 && <Aide mot="superset" />}
               </span>
               {/* Réglage machine : inutile au poids du corps, sauf s'il est déjà noté (11). */}
@@ -541,7 +699,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
 
           </div>
 
-          {etapesProposees.length > 0 && (
+          {etapesProposees.length > 0 && !boucle && (
             <div class="sc-echauf" role="group" aria-label="Échauffement proposé">
               <div class="sc-ligne">
                 <span class="sc-echauf-titre">
@@ -590,7 +748,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
                 </button>
               </li>
             ))}
-            {!edition && (
+            {!edition && !boucle && (
               <li>
                 <div class="sc-serie cur">
                   <span class="sc-n">{echauffementEnCours ? 'É' : travailFaites.length + 1}</span>
@@ -611,7 +769,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
           {faites.length > 0 && !edition && <p class="sc-attenue">Une erreur ? Touche une série faite pour la corriger ou la supprimer.</p>}
 
 
-          {saisie && (
+          {saisie && !boucle && (
             <>
               <div class={`sc-steppers${sansCharge ? ' seul' : ''}`}>
                 {!sansCharge && (
@@ -682,32 +840,49 @@ function SeanceActive({ seance }: { seance: Seance }) {
               </Bouton>
             </div>
           </>
-        ) : bloc ? (
-          <Bouton taille="geant" class="anim-reflet" onClick={valider} disabled={occupe || !saisie}>
-            Valider la série
-          </Bouton>
-        ) : null}
-        <div class="sc-ligne sc-nav">
-          <button type="button" class="sc-lien" disabled={gi <= 0} onClick={() => allerGroupe(gi - 1)}>
-            {gi > 0 ? `‹ Précédent : ${grps[gi - 1].map(nom).join(' + ')}` : ''}
-          </button>
-          <button type="button" class="sc-lien" disabled={gi >= grps.length - 1} onClick={() => allerGroupe(gi + 1)}>
-            {gi < grps.length - 1 ? `Suivant : ${grps[gi + 1].map(nom).join(' + ')} ›` : ''}
-          </button>
-        </div>
-        <div class="sc-ligne">
-          <Bouton variante="contour" icone="plus" onClick={() => setChoix(true)}>
-            Ajouter un exercice
-          </Bouton>
-          {bloc && !faites.length && (
-            <Bouton variante="contour" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
-              Passer cet exercice
+        ) : boucle ? (
+          <div class="sc-boucle" role="status">
+            <div class="sc-boucle-tete">
+              <span class="sc-boucle-coche">
+                <svg class="anim-coche trace" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <span class="sc-boucle-texte">
+                <b>Exercice bouclé</b>
+                <span class="sc-attenue">
+                  {grp.reduce((a, i) => a + nbFaites(i), 0)} séries ·{' '}
+                  {restantsApres === 0 ? 'c’était le dernier' : `${restantsApres} exercice${restantsApres > 1 ? 's' : ''} restant${restantsApres > 1 ? 's' : ''}`}
+                </span>
+              </span>
+            </div>
+            <Bouton taille="geant" class="anim-reflet" onClick={() => versListe()}>
+              {restantsApres === 0 ? 'Voir la séance complète' : 'Choisir le prochain exercice'}
             </Bouton>
-          )}
-        </div>
+            <button type="button" class="sc-lien sc-boucle-plus" onClick={() => setEnPlus(true)}>
+              Ajouter une série
+            </button>
+          </div>
+        ) : (
+          <>
+            <Bouton taille="geant" class="anim-reflet" onClick={valider} disabled={occupe || !saisie}>
+              Valider la série
+            </Bouton>
+            {/* Sans nombre de séries prévu (ou moins que prévu) : on le range soi-même dans « Faits ». */}
+            {grp.some((i) => nbFaites(i) > 0) && (
+              <Bouton variante="contour" onClick={finirExercice}>
+                J'ai fini cet exercice
+              </Bouton>
+            )}
+          </>
+        )}
+        {!faites.length && (
+          <Bouton variante="contour" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
+            Passer cet exercice
+          </Bouton>
+        )}
         {/* Sous « Valider » : la saisie reste visible sans défiler (11). */}
-        {bloc && conseilsExercice(nom(plan.actif)) && <PanneauConseils key={nom(plan.actif)} fiche={conseilsExercice(nom(plan.actif))!} titre={`Conseils · ${nom(plan.actif)}`} />}
-        <PanneauConseils fiche={CONSEILS_SEANCE} titre="Conseils de séance" />
+        {conseilsExercice(nom(plan.actif)) && <PanneauConseils key={nom(plan.actif)} fiche={conseilsExercice(nom(plan.actif))!} titre={`Conseils · ${nom(plan.actif)}`} />}
       </div>
     </section>
   );

@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 20,
+    date: '2026-12-08',
+    points: [
+      'En séance, fais tes exercices dans l’ordre que tu veux : la liste montre ceux qui restent à faire (horloge), touche celui que tu veux. Une fois fini, il passe dans « Faits » avec un check vert, et tu choisis le suivant.',
+    ],
+  },
+  {
     numero: 19,
     date: '2026-12-08',
     points: [

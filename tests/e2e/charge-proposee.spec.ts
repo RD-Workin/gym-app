@@ -7,6 +7,8 @@ test('séance suivante : charge montée d’un cran quand le haut de la plage es
     await page.goto('./#/seance');
     await page.locator('a[href*="/seance/apercu/"]', { hasText: /^Push/ }).first().click();
     await page.getByRole('button', { name: /^Démarrer / }).click();
+    await expect(page.locator('.sc-exo-ligne').first()).toContainText('Développé couché');
+    await page.locator('.sc-exo-ligne').first().click();
     await expect(page.getByRole('button', { name: 'Valider la série' })).toBeEnabled();
   };
   await lancerPush();
@@ -16,10 +18,12 @@ test('séance suivante : charge montée d’un cran quand le haut de la plage es
     await page.locator('#sc-kg').fill('60');
     await page.locator('#sc-reps').fill('8');
     await page.getByRole('button', { name: 'Valider la série' }).click();
-    // Après la 4e série, l'exercice est bouclé : on passe au suivant.
-    if (i < 3) await expect(page.locator('.sc-serie.fait')).toHaveCount(i + 1);
+    await expect(page.locator('.sc-serie.fait')).toHaveCount(i + 1);
   }
-  await expect(page.locator('.sc-nom-exo')).not.toHaveText(/^Développé couché/);
+  // Après la 4e série, l'exercice est bouclé : on choisit le prochain dans la liste, où il est rangé dans « Faits ».
+  await expect(page.getByText('Exercice bouclé')).toBeVisible();
+  await page.getByRole('button', { name: 'Choisir le prochain exercice' }).click();
+  await expect(page.locator('.sc-exo-ligne.fait')).toContainText('Développé couché');
   await page.getByRole('button', { name: 'Terminer' }).click();
   await expect(page).toHaveURL(/#\/seance\/[^/]+$/);
 

@@ -144,3 +144,51 @@
 .sc-hauteurs { list-style: none; padding: 0 0 var(--e-3); }
 .sc-hauteurs-corps { display: grid; gap: var(--e-2); }
 .sc-hauteurs-texte { margin: 0; font-size: var(--t-sm); }
+
+/* Séance en cours, ordre libre (04 ; effets : classes de 09). Liste des exercices : à faire (horloge) en haut, faits (check vert) en bas. */
+.sc-bilan-liste { display: flex; align-items: center; gap: var(--e-4); padding: 14px var(--e-4); border-radius: var(--r-lg); background: var(--c-surface); }
+.sc-bilan-liste .anim-anneau circle { stroke-width: 10; }
+.sc-bilan-liste .anim-anneau-trait { stroke: var(--c-progres); }
+.sc-bilan-liste .anim-anneau-fond { stroke: var(--c-surface-2); }
+.sc-anneau-chiffre { font-family: var(--f-titre); font-weight: 800; font-size: var(--t-lg); font-variant-numeric: tabular-nums; }
+.sc-bilan-texte { display: grid; gap: 2px; min-width: 0; }
+.sc-bilan-texte b { font-size: 17px; }
+.sc-section { align-items: baseline; margin-top: var(--e-1); }
+.sc-surtitre-faits { color: var(--c-progres); margin-top: var(--e-2); }
+.sc-exos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.sc-exo-ligne { width: 100%; display: flex; align-items: center; gap: var(--e-3); min-height: 64px; padding: 10px var(--e-3); border-radius: var(--r-md); border: 1.5px solid var(--c-trait); background: var(--c-surface); color: var(--c-texte); font: inherit; text-align: left; cursor: pointer; transition: transform var(--anim-rapide); }
+.sc-exo-ligne:active { transform: scale(0.97); }
+.sc-exo-ligne > svg { width: 20px; height: 20px; flex: none; color: var(--c-attenue); }
+.sc-exo-ligne.en-cours { border-color: color-mix(in srgb, var(--c-action) 55%, transparent); background: color-mix(in srgb, var(--c-action) 7%, var(--c-surface)); }
+.sc-exo-ligne.fait { min-height: 52px; border: 0; background: color-mix(in srgb, var(--c-progres) 7%, var(--c-surface)); }
+.sc-statut { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--c-surface-2); }
+.sc-statut svg { width: 36px; height: 36px; }
+.sc-statut .sc-horloge { width: 20px; height: 20px; fill: none; stroke: var(--c-attenue); stroke-width: 2; stroke-linecap: round; }
+.en-cours .sc-statut { background: none; }
+.sc-statut-fond, .sc-statut-arc { fill: none; stroke-width: 4; }
+.sc-statut-fond { stroke: var(--c-trait); }
+.sc-statut-arc { stroke: var(--c-action); stroke-linecap: round; transition: stroke-dashoffset 500ms var(--anim-ressort); }
+.fait .sc-statut { width: 30px; height: 30px; background: var(--c-progres); color: var(--c-fond); }
+.fait .sc-statut .anim-coche { width: 18px; height: 18px; }
+.sc-exo-texte { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.sc-exo-nom { font-weight: 700; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
+.fait .sc-exo-nom { font-weight: 600; font-size: var(--t-md); color: color-mix(in srgb, var(--c-texte) 80%, var(--c-attenue)); }
+.sc-exo-superset { font-weight: 400; color: var(--c-attenue); font-size: var(--t-sm); }
+.sc-exo-detail { font-size: 13px; color: var(--c-attenue); }
+.en-cours .sc-exo-detail { color: color-mix(in srgb, var(--c-action) 75%, var(--c-texte)); }
+.sc-reprendre { flex: none; font-size: 13px; color: var(--c-attenue); }
+.sc-complete { display: grid; gap: var(--e-2); padding: 18px; border-radius: var(--r-lg); background: var(--c-surface); border: 1.5px solid rgb(255 212 94 / 0.45); text-align: center; }
+.sc-complete-titre { font-family: var(--f-titre); font-weight: 800; font-size: 32px; text-transform: uppercase; line-height: 1; color: var(--c-record); }
+/* Exercice ouvert : retour à la liste, carte « Exercice bouclé ». */
+.sc-retour-liste { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 22px; border: 0; background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sc-retour-liste svg { width: 18px; height: 18px; }
+.sc-retour-compte { padding: 2px 8px; border-radius: 10px; background: var(--c-fond); color: var(--c-progres); font-size: 13px; }
+.sc-boucle { display: grid; gap: var(--e-2); padding: var(--e-4); border-radius: var(--r-lg); background: color-mix(in srgb, var(--c-progres) 8%, var(--c-surface)); border: 1.5px solid rgb(61 220 151 / 0.5); animation: sc-boucle 640ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes sc-boucle { 0% { opacity: 0; transform: scale(0.85); } 60% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
+.sc-boucle-tete { display: flex; align-items: center; gap: 10px; }
+.sc-boucle-coche { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--c-progres); color: var(--c-fond); }
+.sc-boucle-coche .anim-coche { width: 20px; height: 20px; }
+.sc-boucle-texte { display: grid; }
+.sc-boucle-texte b { font-family: var(--f-titre); font-weight: 800; font-size: 24px; text-transform: uppercase; line-height: 1; }
+.sc-boucle-plus { justify-self: center; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .sc-boucle, .sc-exo-ligne, .sc-statut-arc { animation: none; transition: none; } }
