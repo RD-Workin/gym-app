@@ -254,6 +254,17 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const modele = useRequete(async () => (seance.modeleId ? ((await db.modeles.get(seance.modeleId)) ?? null) : null), [seance.modeleId]);
 
   const bloc = plan?.blocs[plan.actif];
+  // Séries d'un passage : le même exercice peut être deux fois dans la séance (tractions explosives, puis lestées),
+  // chaque passage a ses séries. Séries sans passage connu (anciennes, saisie rapide) : 1er passage de l'exercice.
+  const seriesDe = (i: number): Serie[] => {
+    const b = plan?.blocs[i];
+    if (!plan || !b) return [];
+    const premier = plan.blocs.findIndex((x) => x.exerciceId === b.exerciceId);
+    return series.filter((s) => s.exerciceId === b.exerciceId && (s.blocId && plan.blocs.some((x) => x.id === s.blocId) ? s.blocId === b.id : premier === i));
+  };
+  // Plusieurs passages du même exercice (même version) : chacun se compare au passage de même rang la dernière fois.
+  const memes = bloc && plan ? plan.blocs.filter((b) => b.exerciceId === bloc.exerciceId && (b.varianteId ?? '') === (bloc.varianteId ?? '')) : [];
+  const rang = bloc && memes.length > 1 ? memes.findIndex((b) => b.id === bloc.id) : undefined;
   const exerciceBrut = bloc ? exercices?.get(bloc.exerciceId) : undefined;
   // Versions de l'exercice (dips barre droite, curl haltères · marteau, développé couché pause…) : la dernière fois est celle de la même version.
   const variantes = useRequete(async (): Promise<Variante[]> => (bloc ? await db.variantes.where('exerciceId').equals(bloc.exerciceId).sortBy('nom') : []), [bloc?.exerciceId]);
@@ -261,13 +272,13 @@ function SeanceActive({ seance }: { seance: Seance }) {
   // Matériel de la version choisie (élévations à la machine : charge totale, pas par main).
   const exercice = exerciceBrut && exerciceEnVersion(exerciceBrut, variantes?.find((v) => v.id === bloc?.varianteId));
   const avant = useRequete(
-    async () => (!bloc ? [] : variantes ? await derniereFois(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
-    [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
+    async () => (!bloc ? [] : variantes ? await derniereFois(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined, rang) : undefined),
+    [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length, rang],
   );
   // Charge et reps proposées aujourd'hui (double progression, comparée aux séances du même objectif).
   const historique = useRequete(
-    async () => (!bloc ? [] : variantes ? await seancesPrecedentes(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined) : undefined),
-    [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length],
+    async () => (!bloc ? [] : variantes ? await seancesPrecedentes(bloc.exerciceId, seance.id, variantes.length ? (bloc.varianteId ?? '') : undefined, 6, rang) : undefined),
+    [bloc?.exerciceId, bloc?.varianteId, seance.id, variantes?.length, rang],
   );
   const poidsCorps = seance.contexte.poidsCorporelKg;
   const proposition = useMemo(() => {
@@ -290,7 +301,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
     if (!plan || !bloc || !variantes || plan.versionAuto?.includes(bloc.id)) return;
     const marquer = (varianteId?: string) =>
       setPlan({ ...plan, versionAuto: [...(plan.versionAuto ?? []), bloc.id], blocs: plan.blocs.map((b) => (b.id === bloc.id ? { ...b, varianteId } : b)) });
-    if (bloc.varianteId || !variantes.length || series.some((s) => s.exerciceId === bloc.exerciceId)) {
+    if (bloc.varianteId || !variantes.length || seriesDe(plan.actif).length > 0) {
       marquer(bloc.varianteId);
       return;
     }
@@ -300,7 +311,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan?.actif, bloc?.id, variantes]);
-  const faites = bloc ? series.filter((s) => s.exerciceId === bloc.exerciceId) : [];
+  const faites = bloc && plan ? seriesDe(plan.actif) : [];
   const travailFaites = faites.filter((s) => s.type !== 'echauffement');
   const proposerEchauffement = useRequete(echauffementActif);
   const etapesEchauf = bloc && plan?.echauffement?.blocId === bloc.id ? plan.echauffement.etapes : undefined;
@@ -340,7 +351,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const grp = grps[gi] ?? [];
   const nom = (i: number) => exercices.get(plan.blocs[i]?.exerciceId)?.nom ?? 'Exercice';
   // Seules les séries de travail comptent pour la cible (l'échauffement est en plus).
-  const nbFaites = (i: number) => series.filter((s) => s.exerciceId === plan.blocs[i].exerciceId && s.type !== 'echauffement').length;
+  const nbFaites = (i: number) => seriesDe(i).filter((s) => s.type !== 'echauffement').length;
   // On change de vue (liste ↔ exercice) : on repart du haut, sinon on arrive au milieu de l'exercice, « ‹ Exercices » hors de l'écran.
   const enHaut = () => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   // Fait = toutes ses séries cibles, ou rangé à la main (« J'ai fini cet exercice »).
@@ -377,8 +388,9 @@ function SeanceActive({ seance }: { seance: Seance }) {
   };
 
   const ajouterExercice = (e: Exercice) => {
-    // Déjà dans la séance : on y retourne (ses séries restent modifiables) au lieu d'en créer un deuxième.
-    const existant = plan.blocs.findIndex((b) => b.exerciceId === e.id);
+    // Déjà dans la séance et pas fini : on y retourne (ses séries restent modifiables). Déjà fait : nouveau passage
+    // (tractions explosives au début, lestées à la fin).
+    const existant = plan.blocs.findIndex((b, i) => b.exerciceId === e.id && !blocFini(i));
     if (existant >= 0) {
       ouvrir(existant);
       setChoix(false);
@@ -475,7 +487,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const chargeTravail = bloc && reference ? preremplir(exercice, bloc, travailFaites, reference).chargeKg : undefined;
   const etapesProposees =
     bloc && proposerEchauffement && !edition && !etapesEchauf && !plan.echauffementPasse?.includes(bloc.id)
-      ? echauffementAProposer(exercice, !series.some((s) => s.exerciceId !== bloc.exerciceId), faites, chargeTravail)
+      ? echauffementAProposer(exercice, !series.some((s) => !faites.includes(s)), faites, chargeTravail)
       : [];
   const passerEchauffement = () => {
     if (!bloc) return;
@@ -516,6 +528,15 @@ function SeanceActive({ seance }: { seance: Seance }) {
     const faits = grps.filter(groupeFini);
     const nbSeries = series.filter((s) => s.type !== 'echauffement').length;
     const nomGroupe = (g: number[]) => g.map(nom).join(' + ');
+    // Même exercice deux fois dans la séance : « 1re fois », « 2e fois » pour distinguer les lignes (relecture 11).
+    const passage = (g: number[]) => {
+      if (g.length > 1) return '';
+      const id = plan.blocs[g[0]].exerciceId;
+      const memes = plan.blocs.map((b, i) => (b.exerciceId === id ? i : -1)).filter((i) => i >= 0);
+      if (memes.length < 2) return '';
+      const r = memes.indexOf(g[0]) + 1;
+      return ` · ${r === 1 ? '1re' : `${r}e`} fois`;
+    };
     const cibleCourte = (i: number) => {
       const b = plan.blocs[i];
       if (!b.seriesCibles) return b.repsCibles ? `${cibleSansUnite(b.repsCibles)} ${uniteCible(exercices.get(b.exerciceId)?.enSecondes)}` : 'Séries libres';
@@ -567,7 +588,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
                 const enCours = n > 0;
                 return (
                   <li key={cleGroupe(g)}>
-                    <button type="button" class={`sc-exo-ligne${enCours ? ' en-cours' : ''}`} onClick={() => ouvrir(g[0])} aria-label={`${enCours ? 'En cours' : 'À faire'} : ${nomGroupe(g)}`}>
+                    <button type="button" class={`sc-exo-ligne${enCours ? ' en-cours' : ''}`} onClick={() => ouvrir(g[0])} aria-label={`${enCours ? 'En cours' : 'À faire'} : ${nomGroupe(g)}${passage(g)}`}>
                       <span class="sc-statut">
                         {enCours ? (
                           <svg viewBox="0 0 36 36" aria-hidden="true">
@@ -585,6 +606,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
                         <span class="sc-exo-nom">
                           {nomGroupe(g)}
                           {g.length > 1 && <span class="sc-exo-superset"> · superset</span>}
+                          {passage(g) && <span class="sc-exo-superset">{passage(g)}</span>}
                         </span>
                         <span class="sc-exo-detail">{enCours ? `${n}${cibles ? ` / ${cibles}` : ''} série${n > 1 || cibles > 1 ? 's' : ''} · reprends où tu en étais` : cibleCourte(g[0])}</span>
                       </span>
@@ -613,21 +635,23 @@ function SeanceActive({ seance }: { seance: Seance }) {
             <ul class="sc-exos">
               {faits.map((g) => {
                 const vient = justeFini === cleGroupe(g);
-                const ses = series.filter((s) => s.type !== 'echauffement' && g.some((i) => plan.blocs[i].exerciceId === s.exerciceId));
                 const resume = g
-                  .map((i) => resumeSeries(ses.filter((s) => s.exerciceId === plan.blocs[i].exerciceId)))
+                  .map((i) => resumeSeries(seriesDe(i).filter((s) => s.type !== 'echauffement')))
                   .filter(Boolean)
                   .join(' + ');
                 return (
                   <li key={cleGroupe(g)} class={vient ? 'anim-tampon' : undefined}>
-                    <button type="button" class="sc-exo-ligne fait" onClick={() => ouvrir(g[0])} aria-label={`Fait : ${nomGroupe(g)}. Toucher pour le reprendre`}>
+                    <button type="button" class="sc-exo-ligne fait" onClick={() => ouvrir(g[0])} aria-label={`Fait : ${nomGroupe(g)}${passage(g)}. Toucher pour le reprendre`}>
                       <span class="sc-statut">
                         <svg class={`anim-coche${vient ? ' trace' : ''}`} viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M5 12.5l4.5 4.5L19 7.5" />
                         </svg>
                       </span>
                       <span class="sc-exo-texte">
-                        <span class="sc-exo-nom">{nomGroupe(g)}</span>
+                        <span class="sc-exo-nom">
+                          {nomGroupe(g)}
+                          {passage(g) && <span class="sc-exo-superset">{passage(g)}</span>}
+                        </span>
                         <span class="sc-exo-detail sc-num">{resume || 'Aucune série'}</span>
                       </span>
                       <span class="sc-reprendre">Reprendre</span>

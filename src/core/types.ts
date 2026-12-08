@@ -98,6 +98,9 @@ export interface Serie extends Horodatage {
   seanceId: Id;
   exerciceId: Id;
   varianteId?: Id;
+  /** Passage de l'exercice dans la séance (id du bloc du plan) : une séance peut faire deux fois le même exercice
+   * (tractions explosives au début, lestées à la fin). Absent (anciennes séries, saisie rapide) = un seul passage. Non indexé. */
+  blocId?: Id;
   ordre: number;
   supersetId?: Id;
   chargeKg?: number;

@@ -24,9 +24,13 @@ export async function blocsDepuisSeance(seanceId: Id, { avecReps = true }: { ave
   const series = (await db.series.where('seanceId').equals(seanceId).sortBy('ordre')).filter((s) => s.type !== 'echauffement');
   const blocs: BlocModele[] = [];
   const supersets = new Map<string, string>();
+  const vus = new Set<string>();
   for (const s of series) {
-    if (blocs.some((b) => b.exerciceId === s.exerciceId)) continue;
-    const sx = series.filter((x) => x.exerciceId === s.exerciceId);
+    // Un bloc par passage : le même exercice fait deux fois (explosives, puis lestées) donne deux blocs.
+    const passage = (x: typeof s) => `${x.exerciceId}|${x.blocId ?? ''}`;
+    if (vus.has(passage(s))) continue;
+    vus.add(passage(s));
+    const sx = series.filter((x) => passage(x) === passage(s));
     // Séries tenues : la plage de secondes (« 30-45 »), sinon la plage de reps.
     const vals = sx.map((x) => x.dureeSec ?? x.reps);
     const min = Math.min(...vals);

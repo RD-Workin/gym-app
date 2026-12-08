@@ -115,6 +115,7 @@ export async function enregistrerSerie(seanceId: Id, bloc: BlocModele, saisie: S
     seanceId,
     exerciceId: bloc.exerciceId,
     varianteId: bloc.varianteId,
+    blocId: bloc.id,
     supersetId: bloc.supersetId,
     ordre: (dernier[0]?.ordre ?? 0) + 1,
     ...saisie,
@@ -130,7 +131,7 @@ export async function enregistrerSerie(seanceId: Id, bloc: BlocModele, saisie: S
  * Séries de travail de la dernière séance (hors séance courante) qui contient cet exercice.
  * `varianteId` fourni ('' = version standard) : seulement cette variante (dips barre droite ≠ barres parallèles).
  */
-export async function derniereFois(exerciceId: Id, saufSeanceId?: Id, varianteId?: Id | ''): Promise<Serie[]> {
+export async function derniereFois(exerciceId: Id, saufSeanceId?: Id, varianteId?: Id | '', rang?: number): Promise<Serie[]> {
   const memeVariante = (s: Serie) => varianteId === undefined || (s.varianteId ?? '') === varianteId;
   const recentes = await db.series
     .where('[exerciceId+faiteLe]')
@@ -142,7 +143,31 @@ export async function derniereFois(exerciceId: Id, saufSeanceId?: Id, varianteId
   const seanceId = recentes[0]?.seanceId;
   if (!seanceId) return [];
   const toutes = await db.series.where('seanceId').equals(seanceId).sortBy('ordre');
-  return toutes.filter((s) => s.exerciceId === exerciceId && s.type !== 'echauffement' && memeVariante(s));
+  return duPassage(
+    toutes.filter((s) => s.exerciceId === exerciceId && s.type !== 'echauffement' && memeVariante(s)),
+    rang,
+  );
+}
+
+/**
+ * Même exercice fait deux fois dans une séance (tractions explosives, puis lestées) : séries regroupées par passage
+ * (`blocId`), dans l'ordre de la séance. Séries sans `blocId` (anciennes) : un seul passage.
+ */
+export function passages(series: Serie[]): Serie[][] {
+  const parPassage = new Map<string, Serie[]>();
+  for (const s of [...series].sort((a, b) => a.ordre - b.ordre)) {
+    const cle = s.blocId ?? '';
+    if (!parPassage.has(cle)) parPassage.set(cle, []);
+    parPassage.get(cle)!.push(s);
+  }
+  return [...parPassage.values()];
+}
+
+/** `rang` (0 = 1er passage) donné quand la séance du jour fait plusieurs fois l'exercice : on compare au passage de même rang. */
+export function duPassage(series: Serie[], rang?: number): Serie[] {
+  if (rang == null) return series;
+  const p = passages(series);
+  return p.length > 1 ? p[Math.min(rang, p.length - 1)] : series;
 }
 
 /** Premier nombre de « 8-10 », « 12 », « 30-45 s », sinon `undefined`. */

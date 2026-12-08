@@ -14,7 +14,7 @@ import Dexie from 'dexie';
 import { db } from '../../core/db';
 import { unRmEstime, fmtDuree, signeLest, uniteCharge } from '../../core/calculs';
 import type { BlocModele, Id, ModeCharge, Serie } from '../../core/types';
-import { OBJECTIFS, type Objectif } from './logique';
+import { OBJECTIFS, duPassage, type Objectif } from './logique';
 import { arrondirAuPas, chargePourReps, versChargeNotee } from '../saisie/suggestion';
 
 export type ObjectifSeance = Objectif | 'tenu';
@@ -251,7 +251,7 @@ export function resumeProposition(p: Proposition): string {
  * Séries de travail des `n` dernières séances (hors séance courante) qui contiennent l'exercice, la plus récente d'abord.
  * `varianteId` ('' = version standard) : seulement cette version.
  */
-export async function seancesPrecedentes(exerciceId: Id, saufSeanceId?: Id, varianteId?: Id | '', n = 6): Promise<Serie[][]> {
+export async function seancesPrecedentes(exerciceId: Id, saufSeanceId?: Id, varianteId?: Id | '', n = 6, rang?: number): Promise<Serie[][]> {
   const memeVariante = (s: Serie) => varianteId === undefined || (s.varianteId ?? '') === varianteId;
   const series = await db.series
     .where('[exerciceId+faiteLe]')
@@ -269,5 +269,6 @@ export async function seancesPrecedentes(exerciceId: Id, saufSeanceId?: Id, vari
     }
     parSeance.get(s.seanceId)!.push(s);
   }
-  return ordre.map((id) => parSeance.get(id)!.sort((a, b) => a.ordre - b.ordre));
+  // Exercice fait plusieurs fois aujourd'hui : chaque passage se compare au passage de même rang.
+  return ordre.map((id) => duPassage(parSeance.get(id)!.sort((a, b) => a.ordre - b.ordre), rang));
 }
