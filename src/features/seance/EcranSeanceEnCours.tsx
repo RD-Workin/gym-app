@@ -515,7 +515,8 @@ function SeanceActive({ seance }: { seance: Seance }) {
             <div class="sc-bilan-texte">
               <b>{toutFait ? 'Tout est fait' : nbGroupesFaits === 0 && nbSeries === 0 ? 'Par quoi tu commences ?' : `Encore ${restants.length} exercice${restants.length > 1 ? 's' : ''}`}</b>
               <span class="sc-attenue">
-                {nbSeries} série{nbSeries > 1 ? 's' : ''} notée{nbSeries > 1 ? 's' : ''} · {nbGroupesFaits} sur {grps.length} exercices faits
+                {/* L'anneau dit déjà « 1/6 » : ici, seulement ce qu'il n'affiche pas (relecture 11). */}
+                {nbSeries === 0 ? `${grps.length} exercice${grps.length > 1 ? 's' : ''} au programme` : `${nbSeries} série${nbSeries > 1 ? 's' : ''} notée${nbSeries > 1 ? 's' : ''}`}
               </span>
             </div>
           </div>
@@ -628,7 +629,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
         <button type="button" class="sc-retour-liste" onClick={() => versListe()}>
           <Icone nom="retour" />
           Exercices
-          <span class="sc-retour-compte sc-num">
+          <span class={`sc-retour-compte sc-num${nbGroupesFaits ? ' fait' : ''}`}>
             {nbGroupesFaits}/{grps.length} faits
           </span>
         </button>
@@ -877,9 +878,10 @@ function SeanceActive({ seance }: { seance: Seance }) {
           </>
         )}
         {!faites.length && (
-          <Bouton variante="contour" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
-            Passer cet exercice
-          </Bouton>
+          // Lien discret, pas un gros bouton sous « Valider » : on retire l'exercice de la séance (relecture 11).
+          <button type="button" class="sc-lien" onClick={retirerExercice} aria-label={`Retirer ${nom(plan.actif)} de cette séance`}>
+            Retirer cet exercice de la séance
+          </button>
         )}
         {/* Sous « Valider » : la saisie reste visible sans défiler (11). */}
         {conseilsExercice(nom(plan.actif)) && <PanneauConseils key={nom(plan.actif)} fiche={conseilsExercice(nom(plan.actif))!} titre={`Conseils · ${nom(plan.actif)}`} />}
