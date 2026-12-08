@@ -157,7 +157,6 @@ export function EcranComposer() {
                     <span class="sc-attenue">
                       {b.seriesCibles} séries de {cibleSansUnite(b.repsCibles ?? '')} {uniteCible(e?.enSecondes)}
                     </span>
-                    {e && <ChoixVersionBloc exercice={e} bloc={b} onMaj={(maj) => setBlocs((l) => l.map((x) => (x.id === b.id ? { ...x, ...maj } : x)))} />}
                   </span>
                   <span class="mo-ligne-actions">
                     <button type="button" class="sc-lien" disabled={i === 0} onClick={() => deplacer(i, -1)} aria-label={`Monter ${e?.nom ?? ''}`}>
@@ -170,6 +169,8 @@ export function EcranComposer() {
                       ✕
                     </button>
                   </span>
+                  {/* Sous le nom et les flèches, sur toute la largeur : les puces dépliées tiennent à plusieurs par ligne (relecture 11). */}
+                  {e && <ChoixVersionBloc exercice={e} bloc={b} onMaj={(maj) => setBlocs((l) => l.map((x) => (x.id === b.id ? { ...x, ...maj } : x)))} />}
                 </li>
               );
             })}

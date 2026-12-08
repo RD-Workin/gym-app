@@ -76,7 +76,7 @@ test('composer une séance : choisir la version de chaque exercice', async ({ pa
   await ligne(1).getByRole('button', { name: /^Version/ }).click();
   await ligne(2).getByRole('button', { name: /^Version/ }).click();
   await expect(ligne(1).getByRole('button', { name: /Poulie · marteau/ })).toBeVisible();
-  await expect(ligne(2).getByRole('button', { name: /explosives/ })).toBeVisible();
+  await expect(ligne(2).getByRole('button', { name: /Explosives/ })).toBeVisible();
   await page.locator('.mo-liste').screenshot({ path: process.env.CAPTURES ? `${process.env.CAPTURES}/7-composer-versions-repliees.png` : undefined });
   await page.getByRole('button', { name: 'Enregistrer et démarrer' }).click();
   // En séance, le 1er exercice est déjà en « Pause sur les pecs ».

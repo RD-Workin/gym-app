@@ -61,7 +61,8 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange, toujou
   }
   if (!lignes.length && !style) return null;
   const nv = nomVersion(exercice, v, variantes);
-  const resume = [nv === 'Standard' ? 'Classique' : nv, explosif ? 'explosives' : ''].filter(Boolean).join(' · ');
+  // « Explosives » seul plutôt que « Classique · explosives » (relecture 11).
+  const resume = nv === 'Standard' ? (explosif ? 'Explosives' : 'Classique') : [nv, explosif ? 'explosives' : ''].filter(Boolean).join(' · ');
 
   const choisir = async (cle: keyof Attributs, valeur: string) => {
     const std = cle === 'materiel' ? mats[0] : cle === 'prise' ? prises[0] : '';
