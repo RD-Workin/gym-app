@@ -23,7 +23,10 @@ test('choisir les exercices dans l’ordre qu’on veut', async ({ page }) => {
 
   // On commence par le 3e.
   const troisieme = (await lignes.nth(2).locator('.sc-exo-nom').textContent())!.trim();
+  await page.mouse.wheel(0, 400);
   await lignes.nth(2).click();
+  // On arrive en haut de l'exercice : « ‹ Exercices » est visible sans remonter.
+  await expect(page.locator('.sc-retour-liste')).toBeInViewport();
   await expect(page.locator('.sc-nom-exo')).toHaveText(new RegExp(`^${troisieme}`, 'i'));
   await expect(page.locator('.sc-retour-liste')).toContainText('0/' + n);
   await page.getByRole('button', { name: 'Passer' }).click({ timeout: 1500 }).catch(() => {});
@@ -50,7 +53,8 @@ test('choisir les exercices dans l’ordre qu’on veut', async ({ page }) => {
   await page.getByRole('button', { name: 'Passer' }).click({ timeout: 1500 }).catch(() => {});
   await page.getByRole('button', { name: 'Valider la série' }).click();
   await expect(page.locator('.sc-serie.fait')).toHaveCount(1);
-  await page.locator('.sc-retour-liste').click();
+  // Revenir à la liste sans finir ni retirer : la série reste notée, l'exercice reste à faire.
+  await page.getByRole('button', { name: /Revenir à la liste des exercices/ }).click();
   await expect(page.locator('.sc-exo-ligne.en-cours')).toHaveCount(1);
   await expect(page.locator('.sc-exo-ligne.en-cours')).toContainText('reprends où tu en étais');
   await pause(page);

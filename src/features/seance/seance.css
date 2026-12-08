@@ -182,6 +182,9 @@
 /* Exercice ouvert : retour à la liste, carte « Exercice bouclé ». */
 .sc-retour-liste { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 22px; border: 0; background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .sc-retour-liste svg { width: 18px; height: 18px; }
+/* Exercice ouvert : l'en-tête (« ‹ Exercices ») reste en haut de l'écran quand on fait défiler. */
+.sc-entete-exo { position: sticky; top: var(--zone-haut); z-index: 3; margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-4)) 0; padding: var(--e-2) var(--e-4); background: var(--c-fond); box-shadow: 0 calc(-1 * var(--zone-haut)) 0 var(--c-fond); }
+.sc-lien-retour { justify-self: center; font-weight: 600; }
 .sc-retour-compte { padding: 2px 8px; border-radius: 10px; background: var(--c-fond); color: var(--c-attenue); font-size: 13px; }
 .sc-retour-compte.fait { color: var(--c-progres); } /* vert seulement quand il y a un progrès (0 fait = neutre) */
 .sc-boucle { display: grid; gap: var(--e-2); padding: var(--e-4); border-radius: var(--r-lg); background: color-mix(in srgb, var(--c-progres) 8%, var(--c-surface)); border: 1.5px solid rgb(61 220 151 / 0.5); animation: sc-boucle 640ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
