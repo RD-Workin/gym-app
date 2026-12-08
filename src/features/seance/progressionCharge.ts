@@ -6,7 +6,7 @@
 // - Toutes dans la plage → même charge, +1 rep par série (sans dépasser le haut).
 // - Une série sous la plage → même charge, viser le bas de la plage ; deux séances de suite sous la plage → −10 %.
 // - Objectif différent de la dernière fois → charge recalculée depuis le 1RM estimé récent, en gardant ~2 reps en réserve.
-// Sans cible (séance libre) : mêmes reps à la même charge deux séances de suite → un cran de plus (règle de Romain).
+// Sans cible (séance libre) : mêmes reps sur 3 séries à la charge la plus lourde, ou deux séances identiques → un cran de plus (règle de Romain).
 // Sources : ACSM 2009 (Ratamess et al., progression de 2-10 % quand la cible est dépassée), Plotkin 2022 (progresser
 // en charge ou en reps donne des gains équivalents), ACSM 2026 (Currier et al.), Helms 2016 / Refalo 2023 (RIR 1-3),
 // Schoenfeld 2021 (continuum des reps). Le consensus ne fixe pas un incrément unique : 2,5 % arrondi au pas est la position prudente.
@@ -150,22 +150,29 @@ export function proposer(o: {
   // mêmes charges et au moins les mêmes reps deux séances de suite = charge validée → un cran de plus, mêmes reps ;
   // sinon on refait la même séance pour valider la charge.
   if (!o.plage && !tenu && avecCharge) {
+    // 1) Dans la même séance : au moins 3 séries à la charge la plus lourde, sans perdre de reps (8-8-8, 8-9-8).
+    const aLaCharge = derniere.filter((s) => (s.chargeKg ?? 0) === chargeHaute);
+    const repsTenues = aLaCharge.length ? Math.min(...aLaCharge.map((s) => s.reps)) : 0;
+    const tenueSeance = aLaCharge.length >= 3 && repsTenues >= aLaCharge[0].reps;
+    // 2) D'une séance à l'autre : mêmes charges et au moins les mêmes reps deux fois de suite.
     const prec = comparables[1];
-    const valide =
+    const tenueDeuxFois =
       !!prec && prec.length === derniere.length && derniere.length >= n && derniere.every((s, i) => s.chargeKg === prec[i].chargeKg && s.reps >= prec[i].reps);
-    if (valide) {
+    if (tenueSeance || tenueDeuxFois) {
       const c = cran(reelle(chargeHaute), o.pas);
       return {
         series: base.map((s) => avec(s, (s.chargeKg ?? 0) + c, s.reps)),
         decision: 'monter',
-        raison: `Mêmes reps à la même charge deux séances de suite : charge validée, +${fmt(c)} kg.`,
+        raison: tenueSeance
+          ? `${aLaCharge.length} séries à ${repsTenues} reps ou plus avec ${fc(chargeHaute)} la dernière fois : charge validée, +${fmt(c)} kg.`
+          : `Mêmes reps à la même charge deux séances de suite : charge validée, +${fmt(c)} kg.`,
         objectif,
       };
     }
     return {
       series: base.map((s) => avec(s, s.chargeKg, s.reps)),
       decision: 'valider',
-      raison: `Refais les mêmes reps à la même charge (${fc(chargeHaute)}) : deux séances identiques valident la charge, elle montera ensuite.`,
+      raison: `Même charge (${fc(chargeHaute)}) : elle monte quand tu tiens les mêmes reps sur 3 séries, ou deux séances de suite.`,
       objectif,
     };
   }

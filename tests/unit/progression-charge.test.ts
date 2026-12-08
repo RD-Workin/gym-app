@@ -105,6 +105,15 @@ describe('proposition du jour (double progression)', () => {
     expect(p.decision).toBe('monter');
     expect(p.series.map((x) => [x.chargeKg, x.reps])).toEqual([[52.5, 10], [52.5, 9]]);
   });
+  it('sans cible : 3 séries aux mêmes reps à la même charge → un cran dès la première séance', () => {
+    const p = proposer({ mode: 'total', pas: 2.5, historique: [[s(8, 60), s(8, 60), s(8, 60)]] })!;
+    expect(p.decision).toBe('monter');
+    expect(p.series.map((x) => [x.chargeKg, x.reps])).toEqual([[62.5, 8], [62.5, 8], [62.5, 8]]);
+    expect(p.raison).toMatch(/^3 séries à 8 reps ou plus avec 60 kg/);
+    // Reps en baisse sur les séries lourdes, ou seulement 2 séries à cette charge : pas encore.
+    expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(10, 60), s(8, 60), s(7, 60)]] })!.decision).toBe('valider');
+    expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(10, 55), s(8, 60), s(8, 60)]] })!.decision).toBe('valider');
+  });
   it('sans cible : charge changée ou reps en baisse → on valide encore', () => {
     expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(10, 52.5), s(9, 52.5)], [s(10, 50), s(9, 50)]] })!.decision).toBe('valider');
     expect(proposer({ mode: 'total', pas: 2.5, historique: [[s(9, 50), s(9, 50)], [s(10, 50), s(9, 50)]] })!.decision).toBe('valider');
