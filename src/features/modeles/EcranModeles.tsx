@@ -1,5 +1,6 @@
 // Modèles de séance : liste et éditeur (propriétaire : 04-seance).
 import { useState } from 'preact/hooks';
+import { ChoixVersionBloc, versionHabituelle } from '../saisie/ChoixVersion';
 import { Aide, Bouton, Carte, ElementListe, Liste, Onglets, PanneauConseils } from '../../ui';
 import { CONSEILS_OBJECTIFS } from '../../data/conseils';
 import { db } from '../../core/db';
@@ -80,7 +81,8 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
       <ChoixExercice
         onAnnuler={() => setChoix(false)}
         onChoix={(e) => {
-          setM({ ...m, blocs: [...m.blocs, { id: nouvelId(), exerciceId: e.id, seriesCibles: 3, repsCibles: e.enSecondes ? CIBLE_SECONDES : OBJECTIFS[objectif].reps }] });
+          const b: BlocModele = { id: nouvelId(), exerciceId: e.id, seriesCibles: 3, repsCibles: e.enSecondes ? CIBLE_SECONDES : OBJECTIFS[objectif].reps };
+          void versionHabituelle(e.id).then((v) => setM((x) => x && { ...x, blocs: [...x.blocs, { ...b, ...v }] }));
           setChoix(false);
         }}
       />
@@ -156,6 +158,9 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
         return (
           <Carte key={b.id} titre={`${i + 1}${enSuperset ? ' · superset' : ''}`} ton={enSuperset ? 'mise-en-avant' : 'neutre'}>
             <div class="sc-nom-bloc">{exercices.get(b.exerciceId)?.nom ?? 'Exercice supprimé'}</div>
+            {exercices.get(b.exerciceId) && (
+              <ChoixVersionBloc exercice={exercices.get(b.exerciceId)!} bloc={b} onMaj={(maj) => setM((x) => x && { ...x, blocs: x.blocs.map((y) => (y.id === b.id ? { ...y, ...maj } : y)) })} />
+            )}
             <div class="sc-grille deux">
               <label>
                 Séries
@@ -193,7 +198,10 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
           blocs={m.blocs}
           bibliotheque={biblio.exercices}
           frequence={biblio.frequence}
-          onChoix={(p) => setM({ ...m, blocs: [...m.blocs, blocPropose(p.exercice.id, p.gros, objectif, nouvelId(), p.exercice.enSecondes)] })}
+          onChoix={(p) => {
+            const b = blocPropose(p.exercice.id, p.gros, objectif, nouvelId(), p.exercice.enSecondes);
+            void versionHabituelle(p.exercice.id).then((v) => setM((x) => x && { ...x, blocs: [...x.blocs, { ...b, ...v }] }));
+          }}
           onAutre={() => setChoix(true)}
         />
       ) : (

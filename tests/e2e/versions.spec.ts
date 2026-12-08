@@ -47,3 +47,38 @@ test('séance : choisir une version avant de valider', async ({ page }) => {
   await page.getByRole('button', { name: 'Valider la série' }).click();
   await expect(page.locator('.sc-serie.fait')).toHaveCount(1);
 });
+
+// Composer une séance : la version (pause, poulie, prise, explosives) se choisit dès l'ajout de l'exercice, et la séance la reprend.
+test('composer une séance : choisir la version de chaque exercice', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await page.goto('./#/modeles/composer');
+  await page.getByRole('button', { name: /^Libre/ }).click();
+  const ajouter = async (nom: string, re: RegExp) => {
+    await page.getByRole('button', { name: 'Chercher un autre exercice' }).click();
+    await page.getByLabel('Chercher un exercice').fill(nom);
+    await page.locator('.sc-choix .ui-liste-element, .sc-choix li', { hasText: re }).first().click();
+  };
+  await ajouter('Développé couché', /^Développé couché(?! haltères| décliné)/);
+  await ajouter('Curl incliné', /^Curl incliné/);
+  await ajouter('Tractions', /^Tractions(?! australiennes)/);
+  await expect(page.locator('.mo-ligne')).toHaveCount(3);
+  const ligne = (i: number) => page.locator('.mo-ligne').nth(i);
+  await ligne(0).getByRole('button', { name: /^Version/ }).click();
+  await ligne(0).locator('.cv-option', { hasText: 'Pause sur les pecs' }).click();
+  await ligne(0).getByRole('button', { name: /^Version/ }).click();
+  await expect(ligne(0).getByRole('button', { name: /Pause sur les pecs/ })).toBeVisible();
+  await ligne(1).getByRole('button', { name: /^Version/ }).click();
+  await ligne(1).locator('.cv-option', { hasText: 'Poulie' }).click();
+  await ligne(1).locator('.cv-option', { hasText: 'Marteau' }).click();
+  await ligne(2).getByRole('button', { name: /^Version/ }).click();
+  await ligne(2).locator('.cv-option', { hasText: 'Explosives' }).click();
+  await page.locator('.mo-liste').screenshot({ path: process.env.CAPTURES ? `${process.env.CAPTURES}/6-composer-versions.png` : undefined });
+  await ligne(1).getByRole('button', { name: /^Version/ }).click();
+  await ligne(2).getByRole('button', { name: /^Version/ }).click();
+  await expect(ligne(1).getByRole('button', { name: /Poulie · marteau/ })).toBeVisible();
+  await expect(ligne(2).getByRole('button', { name: /explosives/ })).toBeVisible();
+  await page.locator('.mo-liste').screenshot({ path: process.env.CAPTURES ? `${process.env.CAPTURES}/7-composer-versions-repliees.png` : undefined });
+  await page.getByRole('button', { name: 'Enregistrer et démarrer' }).click();
+  // En séance, le 1er exercice est déjà en « Pause sur les pecs ».
+  await expect(page.locator('.cv-option[aria-pressed="true"]', { hasText: 'Pause sur les pecs' })).toBeVisible();
+});

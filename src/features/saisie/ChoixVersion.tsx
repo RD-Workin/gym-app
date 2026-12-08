@@ -3,7 +3,10 @@
 import { useState } from 'preact/hooks';
 import { Aide } from '../../ui';
 import './saisie.css';
-import type { Exercice, Id, Variante } from '../../core/types';
+import type { BlocModele, Exercice, Id, Variante } from '../../core/types';
+import { db } from '../../core/db';
+import { useRequete } from '../../core/requetes';
+import { derniereFois } from '../seance/logique';
 import {
   LIBELLES_MATERIEL,
   attributsDe,
@@ -16,6 +19,7 @@ import {
   type Attributs,
 } from '../../core/variantes';
 import { obtenirVersion } from '../exercices/exercices';
+import { suitHauteur } from '../../core/hauteur';
 
 interface Props {
   exercice: Exercice;
@@ -23,6 +27,11 @@ interface Props {
   /** '' = version standard. */
   varianteId: Id | '';
   onChange: (id: Id | '') => void;
+  /** Toujours replié sous « Version : … · Changer » (listes d'exercices : composer une séance, modifier une séance type). */
+  toujoursReplie?: boolean;
+  /** Tractions… : séries explosives prévues (séance type). Fourni = ligne « Style » proposée. */
+  explosif?: boolean;
+  onExplosif?: (explosif: boolean) => void;
 }
 
 interface Ligne {
@@ -31,7 +40,7 @@ interface Ligne {
   options: { valeur: string; libelle: string }[];
 }
 
-export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Props) {
+export function ChoixVersion({ exercice, variantes, varianteId, onChange, toujoursReplie, explosif, onExplosif }: Props) {
   const v = variantes.find((x) => x.id === varianteId);
   const a: Attributs = v ? attributsDe(v) : {};
   const mats = materielsDe(exercice, variantes);
@@ -45,11 +54,14 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Prop
   if (prises.length) lignes.push({ cle: 'prise', titre: 'Prise', options: prises.map((p) => ({ valeur: p, libelle: majuscule(p) })) });
   const standardExec = sontDipsAuxBarres(exercice.nom) ? 'Barres parallèles' : 'Classique';
   // Plusieurs choix (curl : matériel + prise) : repliés sous la version choisie, avec la ligne « Variante » pour en créer une.
-  const replier = lignes.length + (execs.length ? 1 : 0) > 1;
-  if (execs.length || replier) {
+  const style = !!onExplosif && suitHauteur(exercice);
+  const replier = !!toujoursReplie || lignes.length + (execs.length ? 1 : 0) + (style ? 1 : 0) > 1;
+  if (execs.length || (replier && (lignes.length || execs.length))) {
     lignes.push({ cle: 'execution', titre: 'Variante', options: [{ valeur: '', libelle: standardExec }, ...execs.map((x) => ({ valeur: x, libelle: majuscule(x) }))] });
   }
-  if (!lignes.length) return null;
+  if (!lignes.length && !style) return null;
+  const nv = nomVersion(exercice, v, variantes);
+  const resume = [nv === 'Standard' ? 'Classique' : nv, explosif ? 'explosives' : ''].filter(Boolean).join(' · ');
 
   const choisir = async (cle: keyof Attributs, valeur: string) => {
     const std = cle === 'materiel' ? mats[0] : cle === 'prise' ? prises[0] : '';
@@ -61,11 +73,11 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Prop
   // Une seule ligne de choix (développé couché, élévations…) : affichée telle quelle.
   const replie = replier && !ouvert;
   return (
-    <div class="cv" role="group" aria-label="Version de l'exercice">
+    <div class={`cv${toujoursReplie ? ' cv-compact' : ''}`} role="group" aria-label="Version de l'exercice">
       {replier && (
         <button type="button" class="cv-resume" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
           <span class="cv-titre">Version</span>
-          <b>{nomVersion(exercice, v, variantes)}</b>
+          <b>{resume}</b>
           <span class="cv-changer">{ouvert ? 'OK' : 'Changer'}</span>
         </button>
       )}
@@ -107,6 +119,41 @@ export function ChoixVersion({ exercice, variantes, varianteId, onChange }: Prop
             {!replier && l.cle === 'execution' && <Aide mot="variante" />}
           </div>
         ))}
+      {!replie && style && (
+        <div class="cv-ligne">
+          <span class="cv-titre">Style</span>
+          <button type="button" class="cv-option" aria-pressed={!explosif} onClick={() => onExplosif!(false)}>
+            Normales
+          </button>
+          <button type="button" class="cv-option" aria-pressed={!!explosif} onClick={() => onExplosif!(true)}>
+            ⚡ Explosives
+          </button>
+        </div>
+      )}
     </div>
   );
+}
+
+/** Version d'un exercice d'une séance type ou en cours de composition : repliée, variantes chargées ici. */
+export function ChoixVersionBloc({ exercice, bloc, onMaj }: { exercice: Exercice; bloc: BlocModele; onMaj: (maj: Partial<BlocModele>) => void }) {
+  const variantes = useRequete(() => db.variantes.where('exerciceId').equals(exercice.id).sortBy('nom'), [exercice.id]);
+  if (!variantes) return null;
+  return (
+    <ChoixVersion
+      exercice={exercice}
+      variantes={variantes}
+      varianteId={bloc.varianteId ?? ''}
+      onChange={(id) => onMaj({ varianteId: id || undefined })}
+      toujoursReplie
+      explosif={bloc.explosif}
+      onExplosif={(x) => onMaj({ explosif: x || undefined })}
+    />
+  );
+}
+
+/** Version de la dernière fois (variante, style explosif), pour un exercice qu'on ajoute à une séance type. */
+export async function versionHabituelle(exerciceId: Id): Promise<Pick<BlocModele, 'varianteId' | 'explosif'>> {
+  const d = await derniereFois(exerciceId);
+  const s = d[d.length - 1];
+  return s ? { varianteId: s.varianteId, explosif: d.some((x) => x.explosif) || undefined } : {};
 }

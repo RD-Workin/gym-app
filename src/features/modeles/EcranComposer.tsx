@@ -6,6 +6,7 @@ import { nouvelId } from '../../core/ids';
 import { lien, naviguer } from '../../core/router';
 import type { BlocModele } from '../../core/types';
 import { ChoixExercice } from '../seance/ChoixExercice';
+import { ChoixVersionBloc, versionHabituelle } from '../saisie/ChoixVersion';
 import { OBJECTIFS, cibleSansUnite, demarrerSeance, tempsParSerieSec, uniteCible, type Objectif } from '../seance/logique';
 import { analyserModele, poly, type TypeSeance } from './avis';
 import { CarteAvis } from './CarteAvis';
@@ -35,6 +36,11 @@ export function EcranComposer() {
   const [choix, setChoix] = useState(false);
   const [occupe, setOccupe] = useState(false);
   if (!biblio) return null;
+  // Exercice ajouté : avec la version de la dernière fois (curl à la poulie, tractions explosives…), modifiable sous son nom.
+  const ajouter = async (exerciceId: string, gros: boolean, enSecondes?: boolean) => {
+    const b = { ...blocPropose(exerciceId, gros, objectif, nouvelId(), enSecondes), ...(await versionHabituelle(exerciceId)) };
+    setBlocs((l) => [...l, b]);
+  };
 
   /* Étape 1 : type et objectif */
   if (!type)
@@ -87,7 +93,7 @@ export function EcranComposer() {
       <ChoixExercice
         onAnnuler={() => setChoix(false)}
         onChoix={(e) => {
-          setBlocs([...blocs, blocPropose(e.id, poly(e), objectif, nouvelId(), e.enSecondes)]);
+          void ajouter(e.id, poly(e), e.enSecondes);
           setChoix(false);
         }}
       />
@@ -133,7 +139,7 @@ export function EcranComposer() {
         blocs={blocs}
         bibliotheque={biblio.exercices}
         frequence={biblio.frequence}
-        onChoix={(p) => setBlocs([...blocs, blocPropose(p.exercice.id, p.gros, objectif, nouvelId(), p.exercice.enSecondes)])}
+        onChoix={(p) => void ajouter(p.exercice.id, p.gros, p.exercice.enSecondes)}
         onAutre={() => setChoix(true)}
       />
       <Carte titre={`Ta séance${blocs.length ? ` · ${blocs.length} exercice${blocs.length > 1 ? 's' : ''}` : ''}`}>
@@ -151,6 +157,7 @@ export function EcranComposer() {
                     <span class="sc-attenue">
                       {b.seriesCibles} séries de {cibleSansUnite(b.repsCibles ?? '')} {uniteCible(e?.enSecondes)}
                     </span>
+                    {e && <ChoixVersionBloc exercice={e} bloc={b} onMaj={(maj) => setBlocs((l) => l.map((x) => (x.id === b.id ? { ...x, ...maj } : x)))} />}
                   </span>
                   <span class="mo-ligne-actions">
                     <button type="button" class="sc-lien" disabled={i === 0} onClick={() => deplacer(i, -1)} aria-label={`Monter ${e?.nom ?? ''}`}>

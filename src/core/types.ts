@@ -52,6 +52,8 @@ export interface BlocModele {
   supersetId?: Id;
   exerciceId: Id;
   varianteId?: Id;
+  /** Tractions… : séries explosives prévues (prérempli en séance). Non indexé. */
+  explosif?: boolean;
   seriesCibles?: number;
   repsCibles?: string;
   reposSec?: number;

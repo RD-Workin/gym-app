@@ -34,3 +34,11 @@
 .cv-plus { border-style: dashed; }
 .cv-autre { display: inline-flex; gap: var(--e-2); }
 .cv-autre input { min-height: 36px; width: 9.5em; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--c-action); background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: var(--t-sm); }
+/* Dans une liste d'exercices (composer, modifier une séance) : version en une ligne de texte, qui passe à la ligne. */
+.cv-compact { min-width: 0; }
+.cv-compact .cv-resume { display: block; width: 100%; min-height: 32px; padding: 4px 0; border: none; font-size: var(--t-sm); line-height: 1.4; }
+.cv-compact .cv-resume > * { display: inline; }
+.cv-compact .cv-resume .cv-titre { font-size: var(--t-sm); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.cv-compact .cv-resume .cv-titre::after { content: ' : '; }
+.cv-compact .cv-resume b { white-space: normal; overflow: visible; }
+.cv-compact .cv-resume .cv-changer::before { content: ' · '; color: var(--c-attenue); }
