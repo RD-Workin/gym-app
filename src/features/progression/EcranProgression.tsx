@@ -276,6 +276,7 @@ function VueExercices({ d, lignes, ouvrir, muscle, setMuscle }: { d: DonneesProg
                 {l.zone && <span class={`prog-zone prog-zone-${l.zone}`}>{NOM_ZONE[l.zone]}</span>}
                 {l.zone ? ' · ' : ''}
                 {dateCourte(l.derniere)}
+                {l.poidsManquant && <span class="prog-poids-manquant">Indique ton poids en séance pour voir ta force sur cet exercice.</span>}
               </>
             }
             fin={

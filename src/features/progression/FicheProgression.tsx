@@ -269,6 +269,9 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
               <Aide mot="zone" />
             </div>
           )}
+          {brut.length === 0 && points.some((p) => p.poidsInconnu) && (
+            <p class="prog-poids-manquant">Indique ton poids en séance (« Ton poids ? ») pour voir ta force sur cet exercice : le lest seul ne suffit pas à la calculer.</p>
+          )}
           <div key={`${zoneActive}|${periode}|${varianteCle}`} class="prog-fondu">
             <Courbe points={pcForce} format={kg} label="Évolution : force estimée" cibles={ciblesForce} tendance={tend} />
           </div>

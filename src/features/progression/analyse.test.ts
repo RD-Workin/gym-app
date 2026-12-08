@@ -61,6 +61,10 @@ describe('forceEstimee', () => {
     expect(forceEstimee(serie({ type: 'echauffement' }))).toBeNull();
     expect(forceEstimee(serie({ reps: 0, dureeSec: 30 }))).toBeNull();
   });
+  it('lest ou poids du corps sans poids connu : rien', () => {
+    expect(forceEstimee(serie({ modeCharge: 'lest', chargeKg: 4, reps: 5 }))).toBeNull();
+    expect(forceEstimee(serie({ modeCharge: 'sans_charge', reps: 5 }))).toBeNull();
+  });
   it('lest : poids du corps + lest', () => {
     expect(forceEstimee(serie({ modeCharge: 'lest', chargeKg: 10, reps: 1 }), 80)).toBe(90);
   });

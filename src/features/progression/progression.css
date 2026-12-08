@@ -167,3 +167,4 @@
 .cal-avant-detail { grid-column: 1 / -1; font-size: var(--t-sm); }
 .cal-avant-apres { color: var(--c-texte); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .prog-jauge-rempli { animation: none; } }
+.prog-poids-manquant { display: block; margin: 2px 0 0; font-size: var(--t-xs); color: var(--c-alerte); }

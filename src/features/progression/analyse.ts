@@ -33,6 +33,8 @@ export const repsPossibles = (s: Pick<Serie, 'reps' | 'rir' | 'type'>) => s.reps
  */
 export function forceEstimee(s: Pick<Serie, 'reps' | 'rir' | 'type' | 'chargeKg' | 'modeCharge' | 'dureeSec'>, poidsKg?: number): number | null {
   if (s.type === 'echauffement' || s.type === 'degressive' || enDuree(s) || s.reps < 1) return null;
+  // Lesté ou au poids du corps sans poids connu : le lest seul ne dit rien de la force.
+  if ((s.modeCharge === 'lest' || s.modeCharge === 'sans_charge') && poidsKg == null) return null;
   const n = repsPossibles(s);
   if (n > 10) return null;
   const c = chargeEffective(s, poidsKg);
@@ -325,6 +327,8 @@ export interface SyntheseExercice {
   /** Date du meilleur niveau atteint (pour « pas de nouveau max depuis… »). */
   dateMax: number | null;
   nbSeances: number;
+  /** Exercice lesté ou au poids du corps sans poids du corps connu : pas de force estimée. */
+  poidsManquant: boolean;
 }
 
 /** Synthèse d'un exercice (une version) sur la période : ce qu'affichent le Résumé et la liste Exercices. */
@@ -348,6 +352,7 @@ export function syntheseExercice(points: PointSeance[], debut: number): Synthese
     tenu,
     dateMax,
     nbSeances: points.length,
+    poidsManquant: !tenu && brutes.length === 0 && points.some((p) => p.poidsInconnu),
   };
 }
 
@@ -369,7 +374,7 @@ export function meilleureDeSeance(series: Serie[], poidsKg?: number): MeilleureS
       if (!m || (m.tenu && s.dureeSec! > m.valeur)) m = { valeur: s.dureeSec!, tenu: true, serie: s, zone };
       continue;
     }
-    const v = forceEstimee(s, poidsKg) ?? chargeEffective(s, poidsKg) ?? 0;
+    const v = forceEstimee(s, poidsKg) ?? ((s.modeCharge === 'lest' || s.modeCharge === 'sans_charge') && poidsKg == null ? 0 : (chargeEffective(s, poidsKg) ?? 0));
     if (!m || m.tenu || v > m.valeur) m = { valeur: v, tenu: false, serie: s, zone };
   }
   return m;
