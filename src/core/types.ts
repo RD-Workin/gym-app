@@ -69,6 +69,12 @@ export interface Modele extends Horodatage {
   type?: string;
   /** Nom du modèle de départ dont il vient (Push, Pull…), pour « Revenir au modèle d'origine ». */
   origine?: string;
+  /** Couleur choisie (clé de COULEURS_SEANCE : bleu, violet…). */
+  couleur?: string;
+  /** Position dans la liste rangée par l'utilisateur (absent : après, par nom). */
+  rang?: number;
+  /** Mise « De côté » : tout en bas, repliée, jamais proposée en « À faire ensuite ». */
+  deCote?: boolean;
 }
 
 export interface Contexte {

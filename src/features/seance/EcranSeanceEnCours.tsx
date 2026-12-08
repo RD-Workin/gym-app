@@ -19,6 +19,8 @@ import { SEANCES_BONUS, rangDepart } from '../../data/bibliotheque';
 import { chargerHistoriqueHabitudes, origineDe, refaireSeance } from '../modeles/modeles';
 import { seancesHabituelles } from '../modeles/habitudes';
 import { SeancesHabituelles } from '../modeles/SeancesHabituelles';
+import { Pastille } from '../modeles/Pastille';
+import { initiales, parRang } from '../modeles/rangement';
 import { ChoixExercice } from './ChoixExercice';
 import { Chrono } from './Chrono';
 import { marquerBilan } from './bilan';
@@ -63,29 +65,37 @@ export function EcranSeanceEnCours() {
 
 function Demarrage() {
   const donnees = useRequete(async () => {
-    const modeles = await db.modeles.orderBy('nom').filter((m) => !m.archive).toArray();
+    const tous = await db.modeles.orderBy('nom').filter((m) => !m.archive).toArray();
     const seances = await db.seances.orderBy('debut').reverse().toArray();
     const derniere = new Map<string, string>();
     for (const s of seances) if (s.modeleId && !derniere.has(s.modeleId)) derniere.set(s.modeleId, s.debut);
     // Rotation : le modèle le moins récemment fait d'abord (jamais fait = en premier, dans l'ordre Push, Pull, Jambes…).
-    // Les séances bonus (Home Gym, Callisthénie) passent après : on les choisit soi-même.
+    // Les séances bonus (Home Gym, Callisthénie) passent après : on les choisit soi-même. Celles mises « De côté » n'y sont jamais.
     const bonus = (m: Modele) => (SEANCES_BONUS.has(origineDe(m) ?? '') ? 1 : 0);
-    modeles.sort(
-      (a, b) =>
-        bonus(a) - bonus(b) ||
-        (derniere.get(a.id) ?? '').localeCompare(derniere.get(b.id) ?? '') ||
-        rangDepart(origineDe(a)) - rangDepart(origineDe(b)) ||
-        a.nom.localeCompare(b.nom),
-    );
+    const rotation = tous
+      .filter((m) => !m.deCote)
+      .sort(
+        (a, b) =>
+          bonus(a) - bonus(b) ||
+          (derniere.get(a.id) ?? '').localeCompare(derniere.get(b.id) ?? '') ||
+          rangDepart(origineDe(a)) - rangDepart(origineDe(b)) ||
+          a.nom.localeCompare(b.nom),
+      );
+    // « À faire ensuite » = la 1re de la rotation ; les autres suivent l'ordre choisi dans « Ranger » (sinon la rotation).
+    const range = tous.some((m) => m.rang !== undefined);
+    const modeles = rotation.length ? [rotation[0], ...(range ? rotation.slice(1).sort(parRang) : rotation.slice(1))] : [];
+    const deCote = tous.filter((m) => m.deCote).sort(parRang);
     // Séances libres refaites souvent : proposées en tête (Romain compose sa séance exercice par exercice).
     const h = await chargerHistoriqueHabitudes();
     const habitudes = seancesHabituelles(h.seances, h.modeles);
     const parId = new Map((await db.exercices.toArray()).map((e) => [e.id, e]));
-    return { modeles, derniere, recentes: seances.filter((s) => s.fin).slice(0, 5), premiere: seances.length === 0, habitudes, parId };
+    return { modeles, deCote, ini: initiales(tous), tous, derniere, recentes: seances.filter((s) => s.fin).slice(0, 5), premiere: seances.length === 0, habitudes, parId };
   });
   const [occupe, setOccupe] = useState(false);
+  const [voirDeCote, setVoirDeCote] = useState(false);
   if (!donnees) return null;
-  const { modeles, derniere, recentes, premiere, habitudes, parId } = donnees;
+  const { modeles, deCote, ini, tous, derniere, recentes, premiere, habitudes, parId } = donnees;
+  const pastille = (m: Modele) => <Pastille couleur={m.couleur} initiales={ini.get(m.id) ?? ''} />;
   // Des habitudes : elles passent devant, les séances types restent juste en dessous.
   const avecHabitudes = habitudes.length > 0;
 
@@ -125,9 +135,9 @@ function Demarrage() {
         </Carte>
       )}
       <SeancesHabituelles habitudes={habitudes} parId={parId} />
-      {modeles.length > 0 ? (
+      {tous.length > 0 ? (
         <>
-          <Carte
+          {modeles.length > 0 && <Carte
             titre={premiere ? 'Séances types prêtes' : avecHabitudes ? 'Séance type à faire ensuite' : 'À faire ensuite'}
             aside={premiere ? undefined : <Puce>{ilYa(derniere.get(modeles[0].id))}</Puce>}
             ton={premiere || avecHabitudes ? 'neutre' : 'mise-en-avant'}
@@ -137,16 +147,33 @@ function Demarrage() {
               variante={premiere || avecHabitudes ? 'secondaire' : 'primaire'}
               href={lien(`/seance/apercu/${modeles[0].id}`)}
               detail={`${quoi(modeles[0])}${modeles[0].blocs.length} exercices`}
+              debut={pastille(modeles[0])}
             >
               {modeles[0].nom}
             </Bouton>
-          </Carte>
-          {modeles.length > 1 && <span class="ui-surtitre">Autres séances types</span>}
+          </Carte>}
+          {tous.length > 1 && (
+            <span class="ui-surtitre rg-surtitre">
+              Autres séances types
+              <a href={lien('/modeles/ranger')}>Ranger</a>
+            </span>
+          )}
           {modeles.slice(1).map((m) => (
-            <Bouton key={m.id} variante="secondaire" taille="large" detail={`${quoi(m)}${m.blocs.length} exercices · ${ilYa(derniere.get(m.id))}`} href={lien(`/seance/apercu/${m.id}`)}>
+            <Bouton key={m.id} variante="secondaire" taille="large" debut={pastille(m)} detail={`${quoi(m)}${m.blocs.length} exercices · ${ilYa(derniere.get(m.id))}`} href={lien(`/seance/apercu/${m.id}`)}>
               {m.nom}
             </Bouton>
           ))}
+          {deCote.length > 0 && (
+            <button type="button" class="rg-replie" aria-expanded={voirDeCote} onClick={() => setVoirDeCote(!voirDeCote)}>
+              <span>›</span> De côté ({deCote.length})
+            </button>
+          )}
+          {voirDeCote &&
+            deCote.map((m) => (
+              <Bouton key={m.id} class="rg-gris" variante="secondaire" taille="large" debut={pastille(m)} detail={`${quoi(m)}${m.blocs.length} exercices · ${ilYa(derniere.get(m.id))}`} href={lien(`/seance/apercu/${m.id}`)}>
+                {m.nom}
+              </Bouton>
+            ))}
           <Bouton variante="contour" taille="large" onClick={() => lancer()} detail="Sans modèle : tu ajoutes les exercices au fur et à mesure">
             Séance libre
           </Bouton>
@@ -178,7 +205,7 @@ function Demarrage() {
               <ElementListe
                 key={s.id}
                 titre={new Date(s.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
-                detail={modeles.find((m) => m.id === s.modeleId)?.nom ?? 'Séance libre'}
+                detail={tous.find((m) => m.id === s.modeleId)?.nom ?? 'Séance libre'}
                 href={lien(`/seance/${s.id}`)}
                 action={
                   <button type="button" class="sc-corriger" disabled={occupe} onClick={() => refaire(s.id)} aria-label={`Refaire la séance du ${new Date(s.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}>
