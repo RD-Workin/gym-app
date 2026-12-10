@@ -237,7 +237,7 @@ export function resumeSeries(series: Serie[]): string {
     return `${charges.map((c) => (lest && c != null ? signeLest(c) : '') + kg(c ?? 0)).join('/')}${unite} · ${durees}`;
   }
   // Lest à 0 partout : « sans lest » plutôt que « 0 kg de lest » (relecture 11).
-  const ch = charges.every((c) => c == null) ? 'PdC' : lest && charges.every((c) => !c) ? 'sans lest' : charges.map((c) => (lest && c != null ? signeLest(c) : '') + kg(c)).join('/') + unite;
+  const ch = charges.every((c) => c == null) ? 'poids du corps' : lest && charges.every((c) => !c) ? 'sans lest' : charges.map((c) => (lest && c != null ? signeLest(c) : '') + kg(c)).join('/') + unite;
   return `${ch} · ${series.map((s) => s.reps).join('-')}`;
 }
 
@@ -254,7 +254,7 @@ export const cibleSansUnite = (cible: string) => cible.replace(/\s*(s|sec|second
 
 export const formatCharge = (s: Pick<Serie, 'chargeKg' | 'modeCharge'>) =>
   s.modeCharge === 'sans_charge' || s.chargeKg == null
-    ? 'PdC'
+    ? 'poids du corps'
     : `${s.modeCharge === 'lest' ? signeLest(s.chargeKg) : ''}${kg(s.chargeKg)} kg${s.modeCharge === 'lest' ? ' de lest' : s.modeCharge === 'par_main' ? '/main' : ''}`;
 
 /** Groupes d'affichage : blocs consécutifs au même `supersetId` = un superset. */

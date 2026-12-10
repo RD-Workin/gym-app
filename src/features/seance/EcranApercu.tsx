@@ -97,7 +97,7 @@ export function EcranApercu({ id }: { id: string }) {
           <span class="bil-lib">séries</span>
         </div>
         <div>
-          <span class="bil-chiffre">≈ {minutes >= 60 ? dureeTexteMin(minutes) : nbMin}</span>
+          <span class="bil-chiffre">{habituelle ? '' : '≈ '}{minutes >= 60 ? dureeTexteMin(minutes) : nbMin}</span>
           <span class="bil-lib">{habituelle ? (minutes >= 60 ? 'en moyenne' : 'min en moyenne') : minutes >= 60 ? 'durée estimée' : 'min estimées'}</span>
         </div>
       </div>
