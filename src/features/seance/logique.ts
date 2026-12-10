@@ -473,3 +473,35 @@ export async function corrigerSeriesExercice(
     return 'corrigee';
   });
 }
+
+/* ---- Durée habituelle d'une séance type, d'après les fois où tu l'as faite (demande de Romain, 2026-12-10) ---- */
+/** Nombre de séances faites prises en compte pour la moyenne. */
+export const SEANCES_MOYENNE = 5;
+const DUREE_MIN_SEC = 10 * 60;
+const DUREE_MAX_SEC = 3 * 3600;
+
+/**
+ * Durée moyenne (s) des dernières séances faites, de la plus récente à la plus ancienne. Écarte celles qui ne
+ * ressemblent pas à une vraie séance : moins de la moitié des séries de travail prévues (séance abandonnée),
+ * moins de 10 min ou plus de 3 h (oubli de terminer). `undefined` s'il n'en reste aucune.
+ */
+export function dureeMoyenneSec(faites: Pick<Serie, 'faiteLe' | 'type'>[][], seriesPrevues: number): { sec: number; n: number } | undefined {
+  const durees: number[] = [];
+  for (const series of faites) {
+    if (durees.length >= SEANCES_MOYENNE) break;
+    const travail = series.filter((s) => s.type !== 'echauffement').length;
+    if (travail < seriesPrevues / 2) continue;
+    const d = dureeSeanceSec(series);
+    if (d == null || d < DUREE_MIN_SEC || d > DUREE_MAX_SEC) continue;
+    durees.push(d);
+  }
+  if (!durees.length) return undefined;
+  return { sec: Math.round(durees.reduce((a, b) => a + b, 0) / durees.length), n: durees.length };
+}
+
+/** Durée habituelle d'une séance type : moyenne de ses dernières séances terminées (voir `dureeMoyenneSec`). */
+export async function dureeHabituelleSec(modeleId: string, seriesPrevues: number): Promise<{ sec: number; n: number } | undefined> {
+  const seances = (await db.seances.where('modeleId').equals(modeleId).reverse().sortBy('debut')).filter((s) => !!s.fin).slice(0, 20);
+  const listes = await Promise.all(seances.map((s) => db.series.where('seanceId').equals(s.id).toArray()));
+  return dureeMoyenneSec(listes, seriesPrevues);
+}

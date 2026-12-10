@@ -134,15 +134,28 @@ const repsMax = (cible?: string) => {
 /**
  * Durée estimée en secondes : installation par exercice + temps par série. Le temps par série vient de tes séances
  * (écart médian entre deux séries notées, `tempsParSerieSec`), sinon 2 min 30. L'app ne gère pas le repos.
+ * `facteur` recale l'estimation sur la séance type telle que tu la fais vraiment (voir `facteurDuree`).
  */
-export function dureeEstimeeSec(blocs: BlocModele[], secParSerie = SEC_PAR_SERIE_DEFAUT): number {
-  return blocs.reduce((sec, b) => sec + INSTALLATION_SEC + (b.seriesCibles ?? SERIES_PAR_DEFAUT) * secParSerie, 0);
+export function dureeEstimeeSec(blocs: BlocModele[], secParSerie = SEC_PAR_SERIE_DEFAUT, facteur = 1): number {
+  return facteur * blocs.reduce((sec, b) => sec + INSTALLATION_SEC + (b.seriesCibles ?? SERIES_PAR_DEFAUT) * secParSerie, 0);
 }
 
-export function analyserModele(nom: string, blocs: BlocModele[], exercices: Map<Id, InfoExercice>, choisi?: TypeSeance, secParSerie?: number): AvisModele {
+/** Nombre de séries prévues par le plan (échauffement non compris). */
+export const seriesPrevues = (blocs: BlocModele[]) => blocs.reduce((s, b) => s + (b.seriesCibles ?? SERIES_PAR_DEFAUT), 0);
+
+/**
+ * Rapport entre ta durée habituelle d'une séance type (moyenne de tes dernières fois) et son estimation théorique.
+ * Plan inchangé : l'estimation vaut exactement ta moyenne ; plan modifié : elle suit la proportion. 1 sans historique.
+ */
+export function facteurDuree(blocsEnregistres: BlocModele[], habituelleSec: number | undefined, secParSerie?: number): number {
+  const theorique = dureeEstimeeSec(blocsEnregistres, secParSerie);
+  return habituelleSec && theorique > 0 ? habituelleSec / theorique : 1;
+}
+
+export function analyserModele(nom: string, blocs: BlocModele[], exercices: Map<Id, InfoExercice>, choisi?: TypeSeance, secParSerie?: number, facteur = 1): AvisModele {
   const parMuscle = seriesParMuscle(blocs, exercices);
   const series = blocs.reduce((s, b) => s + (b.seriesCibles ?? SERIES_PAR_DEFAUT), 0);
-  const dureeMin = Math.round(dureeEstimeeSec(blocs, secParSerie) / 60);
+  const dureeMin = Math.round(dureeEstimeeSec(blocs, secParSerie, facteur) / 60);
   const type = typeSeance(nom, parMuscle, choisi);
   const remarques: Remarque[] = [];
   const probleme = (texte: string) => remarques.push({ ton: 'probleme', texte });

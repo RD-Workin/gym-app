@@ -9,10 +9,10 @@ import { useRequete } from '../../core/requetes';
 import { nouvelId } from '../../core/ids';
 import type { BlocModele, Modele } from '../../core/types';
 import { ChoixExercice } from '../seance/ChoixExercice';
-import { OBJECTIFS, demarrerSeance, groupes, tempsParSerieSec, type Objectif } from '../seance/logique';
+import { OBJECTIFS, demarrerSeance, dureeHabituelleSec, groupes, tempsParSerieSec, type Objectif } from '../seance/logique';
 import { objectifDesBlocs } from '../seance/progressionCharge';
 import { blocsOrigine, enregistrerModele, memesBlocs, nouveauModele, origineDe } from './modeles';
-import { analyserModele, LIBELLES_VERDICT, type TypeSeance } from './avis';
+import { analyserModele, facteurDuree, seriesPrevues, LIBELLES_VERDICT, type TypeSeance } from './avis';
 import { CarteAvis } from './CarteAvis';
 import { Pastille } from './Pastille';
 import { initiales, parRang } from './rangement';
@@ -80,12 +80,14 @@ function EditeurModele({ initial, onFin, onSupprime = onFin }: { initial: Modele
   const [suggestions, setSuggestions] = useState(false);
   const exercices = useRequete(async () => new Map((await db.exercices.toArray()).map((e) => [e.id, e])));
   const secParSerie = useRequete(tempsParSerieSec);
+  // Durée : recalée sur tes dernières fois avec cette séance (plan enregistré), si tu l'as déjà faite.
+  const habituelle = useRequete(() => dureeHabituelleSec(initial.id, seriesPrevues(initial.blocs)), [initial.id]);
   const biblio = useBibliotheque();
   if (!exercices || !biblio) return null;
   const origine = origineDe(initial);
   const blocsDOrigine = origine ? blocsOrigine(origine, [...exercices.values()]) : [];
   const modifieDepuisOrigine = origine && blocsDOrigine.length > 0 && !memesBlocs(m.blocs, blocsDOrigine);
-  const avis = analyserModele(m.nom, m.blocs, exercices, m.type as TypeSeance | undefined, secParSerie);
+  const avis = analyserModele(m.nom, m.blocs, exercices, m.type as TypeSeance | undefined, secParSerie, facteurDuree(initial.blocs, habituelle?.sec, secParSerie));
   if (choix)
     return (
       <ChoixExercice
