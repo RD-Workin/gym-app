@@ -237,7 +237,7 @@ export function resumeSeries(series: Serie[]): string {
     return `${charges.map((c) => (lest && c != null ? signeLest(c) : '') + kg(c ?? 0)).join('/')}${unite} · ${durees}`;
   }
   // Lest à 0 partout : « sans lest » plutôt que « 0 kg de lest » (relecture 11).
-  const ch = charges.every((c) => c == null) ? 'PdC' : lest && charges.every((c) => !c) ? 'sans lest' : charges.map((c) => (lest && c != null ? signeLest(c) : '') + kg(c)).join('/') + unite;
+  const ch = charges.every((c) => c == null) ? 'poids du corps' : lest && charges.every((c) => !c) ? 'sans lest' : charges.map((c) => (lest && c != null ? signeLest(c) : '') + kg(c)).join('/') + unite;
   return `${ch} · ${series.map((s) => s.reps).join('-')}`;
 }
 
@@ -254,7 +254,7 @@ export const cibleSansUnite = (cible: string) => cible.replace(/\s*(s|sec|second
 
 export const formatCharge = (s: Pick<Serie, 'chargeKg' | 'modeCharge'>) =>
   s.modeCharge === 'sans_charge' || s.chargeKg == null
-    ? 'PdC'
+    ? 'poids du corps'
     : `${s.modeCharge === 'lest' ? signeLest(s.chargeKg) : ''}${kg(s.chargeKg)} kg${s.modeCharge === 'lest' ? ' de lest' : s.modeCharge === 'par_main' ? '/main' : ''}`;
 
 /** Groupes d'affichage : blocs consécutifs au même `supersetId` = un superset. */
@@ -472,4 +472,36 @@ export async function corrigerSeriesExercice(
     if (seance) await db.seances.update(seanceId, { modifieLe: t });
     return 'corrigee';
   });
+}
+
+/* ---- Durée habituelle d'une séance type, d'après les fois où tu l'as faite (demande de Romain, 2026-12-10) ---- */
+/** Nombre de séances faites prises en compte pour la moyenne. */
+export const SEANCES_MOYENNE = 5;
+const DUREE_MIN_SEC = 10 * 60;
+const DUREE_MAX_SEC = 3 * 3600;
+
+/**
+ * Durée moyenne (s) des dernières séances faites, de la plus récente à la plus ancienne. Écarte celles qui ne
+ * ressemblent pas à une vraie séance : moins de la moitié des séries de travail prévues (séance abandonnée),
+ * moins de 10 min ou plus de 3 h (oubli de terminer). `undefined` s'il n'en reste aucune.
+ */
+export function dureeMoyenneSec(faites: Pick<Serie, 'faiteLe' | 'type'>[][], seriesPrevues: number): { sec: number; n: number } | undefined {
+  const durees: number[] = [];
+  for (const series of faites) {
+    if (durees.length >= SEANCES_MOYENNE) break;
+    const travail = series.filter((s) => s.type !== 'echauffement').length;
+    if (travail < seriesPrevues / 2) continue;
+    const d = dureeSeanceSec(series);
+    if (d == null || d < DUREE_MIN_SEC || d > DUREE_MAX_SEC) continue;
+    durees.push(d);
+  }
+  if (!durees.length) return undefined;
+  return { sec: Math.round(durees.reduce((a, b) => a + b, 0) / durees.length), n: durees.length };
+}
+
+/** Durée habituelle d'une séance type : moyenne de ses dernières séances terminées (voir `dureeMoyenneSec`). */
+export async function dureeHabituelleSec(modeleId: string, seriesPrevues: number): Promise<{ sec: number; n: number } | undefined> {
+  const seances = (await db.seances.where('modeleId').equals(modeleId).reverse().sortBy('debut')).filter((s) => !!s.fin).slice(0, 20);
+  const listes = await Promise.all(seances.map((s) => db.series.where('seanceId').equals(s.id).toArray()));
+  return dureeMoyenneSec(listes, seriesPrevues);
 }

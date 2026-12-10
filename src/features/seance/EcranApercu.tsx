@@ -10,8 +10,8 @@ import { seanceEnCours, useRequete } from '../../core/requetes';
 import type { BlocModele, Exercice, Serie } from '../../core/types';
 import { idCatalogue, liensCatalogue } from '../exercices/exercices';
 import { Vignette } from '../exercices/Vignette';
-import { dureeEstimeeSec, dureeTexteMin, SERIES_PAR_DEFAUT } from '../modeles/avis';
-import { cibleSansUnite, demarrerSeance, derniereFois, groupes, resumeSeries, tempsParSerieSec, uniteCible } from './logique';
+import { dureeEstimeeSec, dureeTexteMin, seriesPrevues, SERIES_PAR_DEFAUT } from '../modeles/avis';
+import { cibleSansUnite, demarrerSeance, derniereFois, dureeHabituelleSec, groupes, resumeSeries, tempsParSerieSec, uniteCible } from './logique';
 import './seance.css';
 
 async function charger(id: string) {
@@ -31,7 +31,9 @@ async function charger(id: string) {
   const enCours = await seanceEnCours();
   const liens = await liensCatalogue();
   const secParSerie = await tempsParSerieSec();
-  return { modele, exercices, avant, derniere, enCours, liens, secParSerie };
+  // Déjà faite : sa durée moyenne de tes dernières fois ; sinon l'estimation d'après le plan.
+  const habituelle = await dureeHabituelleSec(id, seriesPrevues(modele.blocs));
+  return { modele, exercices, avant, derniere, enCours, liens, secParSerie, habituelle };
 }
 
 const ilYa = (iso?: string) => {
@@ -44,8 +46,9 @@ export function EcranApercu({ id }: { id: string }) {
   const d = useRequete(() => charger(id), [id]);
   const [occupe, setOccupe] = useState(false);
   const blocs = d?.modele.blocs ?? [];
-  const nbSeries = blocs.reduce((t, b) => t + (b.seriesCibles ?? SERIES_PAR_DEFAUT), 0);
-  const minutes = Math.round(dureeEstimeeSec(blocs, d?.secParSerie) / 60);
+  const nbSeries = seriesPrevues(blocs);
+  const habituelle = d?.habituelle;
+  const minutes = Math.round((habituelle?.sec ?? dureeEstimeeSec(blocs, d?.secParSerie)) / 60);
   const nbExos = useCompteur(blocs.length, 600);
   const nbS = useCompteur(nbSeries, 800);
   const nbMin = useCompteur(minutes, 900);
@@ -79,7 +82,10 @@ export function EcranApercu({ id }: { id: string }) {
       <div class="ap-tete">
         <span class="ui-surtitre">Aperçu de la séance</span>
         <h1 class="ap-titre anim-entree-titre">{modele.nom}</h1>
-        <span class="sc-attenue">{ilYa(derniere?.debut)}</span>
+        <span class="sc-attenue">
+          {ilYa(derniere?.debut)}
+          {habituelle && ` · durée moyenne de ${habituelle.n > 1 ? `tes ${habituelle.n} dernières fois` : 'ta dernière fois'}`}
+        </span>
       </div>
       <div class="bil-tuiles ap-tuiles anim-cascade">
         <div>
@@ -91,8 +97,8 @@ export function EcranApercu({ id }: { id: string }) {
           <span class="bil-lib">séries</span>
         </div>
         <div>
-          <span class="bil-chiffre">≈ {minutes >= 60 ? dureeTexteMin(minutes) : nbMin}</span>
-          <span class="bil-lib">{minutes >= 60 ? 'durée estimée' : 'min estimées'}</span>
+          <span class="bil-chiffre">{habituelle ? '' : '≈ '}{minutes >= 60 ? dureeTexteMin(minutes) : nbMin}</span>
+          <span class="bil-lib">{habituelle ? (minutes >= 60 ? 'en moyenne' : 'min en moyenne') : minutes >= 60 ? 'durée estimée' : 'min estimées'}</span>
         </div>
       </div>
       <Bouton variante="contour" href={lien(`/modeles/${modele.id}`)} detail="Ajouter, retirer ou déplacer des exercices, changer séries et reps">

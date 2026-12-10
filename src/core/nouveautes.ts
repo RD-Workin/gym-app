@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 24,
+    date: '2026-12-10',
+    points: [
+      'La durée affichée pour une séance type se base maintenant sur tes vraies séances : la moyenne de tes 5 dernières fois (sans les séances abandonnées en route). La première fois, l’app l’estime d’après le plan.',
+    ],
+  },
+  {
     numero: 23,
     date: '2026-12-08',
     points: ['Tractions : nouveau repère « sternum » sur le schéma de hauteur, entre les pecs et le bas du sternum.'],
