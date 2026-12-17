@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 25,
+    date: '2026-12-17',
+    points: [
+      'Tirage vertical (lat pulldown) : comme aux tractions, note jusqu’où tu descends la barre (menton, pecs… jusqu’au nombril), sur le même schéma, et si tes répétitions sont explosives.',
+    ],
+  },
+  {
     numero: 24,
     date: '2026-12-10',
     points: [

@@ -1,4 +1,4 @@
-// Hauteur atteinte et explosivité (tractions et exercices proches). Partagé : saisie (04), progression (05), export (06).
+// Hauteur atteinte et explosivité (tractions, tirage vertical et exercices proches). Partagé : saisie (04), progression (05), export (06).
 // La hauteur est une position de la barre sur le haut du corps, réglée à l'appréciation de l'utilisateur :
 // 0 = barre aux yeux (menton sous la barre) … 100 = barre au nombril (passage de muscle-up).
 import type { Exercice, Serie } from './types';
@@ -31,8 +31,17 @@ export const HAUTEUR_MAX = 100;
 /** Tractions, chin-ups, muscle-ups… (le nom suffit, l'utilisateur peut changer dans la fiche). */
 export const sembleTraction = (nom: string) => /traction|pull[- ]?up|chin[- ]?up|muscle[- ]?up/i.test(nom);
 
+/**
+ * Tirage vertical à la poulie / machine (lat pulldown) : jusqu'où on descend la barre (menton, pecs… nombril).
+ * Demande de Romain (2026-12-17). Pas le « Plate lateral pulldown » (poignées séparées, à activer dans la fiche si besoin).
+ */
+export const sembleTirageVertical = (nom: string) => /\blat[- ]?pull[- ]?down|tirage vertical/i.test(nom);
+
+/** Hauteur suivie par défaut d'après le nom (tractions, tirage vertical). */
+export const hauteurParDefaut = (nom: string) => sembleTraction(nom) || sembleTirageVertical(nom);
+
 /** L'exercice propose de noter la hauteur et l'explosivité : choix de la fiche, sinon d'après le nom. */
-export const suitHauteur = (e?: Pick<Exercice, 'nom' | 'suiviHauteur'>) => (e ? (e.suiviHauteur ?? sembleTraction(e.nom)) : false);
+export const suitHauteur = (e?: Pick<Exercice, 'nom' | 'suiviHauteur'>) => (e ? (e.suiviHauteur ?? hauteurParDefaut(e.nom)) : false);
 
 export const bornerHauteur = (v: number) => Math.max(HAUTEUR_MIN, Math.min(HAUTEUR_MAX, Math.round(v)));
 

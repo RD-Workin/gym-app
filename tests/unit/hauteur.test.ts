@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Serie } from '../../src/core/types';
-import { barreTexte, detailTraction, hauteurMax, hauteurTexte, sembleTraction, suitHauteur } from '../../src/core/hauteur';
+import { barreTexte, detailTraction, hauteurMax, hauteurParDefaut, hauteurTexte, sembleTirageVertical, sembleTraction, suitHauteur } from '../../src/core/hauteur';
 import { hauteurDeY, yDeHauteur } from '../../src/ui/SchemaHauteur';
 import { barresDesSeries } from '../../src/features/seance/HauteursSeries';
 import { preremplir } from '../../src/features/seance/logique';
@@ -14,6 +14,13 @@ describe('hauteur atteinte (tractions)', () => {
     expect(suitHauteur({ nom: 'Tractions', suiviHauteur: false })).toBe(false);
     expect(suitHauteur({ nom: 'Dips', suiviHauteur: true })).toBe(true);
     expect(suitHauteur(undefined)).toBe(false);
+    // Tirage vertical (demande de Romain, 2026-12-17).
+    for (const nom of ['Lat pulldown', 'Lat pull-down', 'Tirage vertical', 'Tirage vertical prise serrée']) {
+      expect(sembleTirageVertical(nom)).toBe(true);
+      expect(suitHauteur({ nom })).toBe(true);
+    }
+    for (const nom of ['Plate lateral pulldown', 'Tirage horizontal', 'Seated row']) expect(hauteurParDefaut(nom)).toBe(false);
+    expect(suitHauteur({ nom: 'Lat pulldown', suiviHauteur: false })).toBe(false);
   });
 
   it('texte approximatif : repère proche, sinon « entre … et … »', () => {

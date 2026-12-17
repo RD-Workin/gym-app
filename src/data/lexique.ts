@@ -66,7 +66,7 @@ export const LEXIQUE = {
   hauteurBarre: {
     terme: 'Hauteur atteinte',
     definition:
-      'Pour les tractions (et chin-up, muscle-up) : jusqu’où la barre arrive sur ton corps en haut du mouvement, à ton appréciation. Barre aux yeux = menton sous la barre ; au menton = traction validée ; aux clavicules ou aux pecs = traction haute ; au nombril = passage de muscle-up. « Explosives » = tu montes le plus vite possible.',
+      'Pour les tractions (et chin-up, muscle-up) : jusqu’où la barre arrive sur ton corps en haut du mouvement, à ton appréciation. Barre aux yeux = menton sous la barre ; au menton = traction validée ; aux clavicules ou aux pecs = traction haute ; au nombril = passage de muscle-up. Au tirage vertical (lat pulldown) : jusqu’où tu descends la barre, du menton aux pecs, voire jusqu’au nombril (la taille). « Explosives » = tu tires le plus vite possible.',
   },
   chargeMax: {
     terme: 'Charge la plus lourde',
