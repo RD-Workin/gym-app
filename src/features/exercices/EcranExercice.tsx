@@ -1,6 +1,6 @@
 // Fiche exercice : créer, modifier, masquer, variantes. Propriétaire : 03-exercices.
 // Courbe, records et historique : composant de 05-progression.
-import { sembleTraction, suitHauteur } from '../../core/hauteur';
+import { hauteurParDefaut, suitHauteur } from '../../core/hauteur';
 import { MATERIELS_POSSIBLES, PRISES_POSSIBLES, majuscule, materielsParDefaut, prisesParDefaut } from '../../core/variantes';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useRequete } from '../../core/requetes';
@@ -207,11 +207,11 @@ function FicheExercice({ id }: { id: string }) {
               Noter la hauteur atteinte et l’explosivité <Aide mot="hauteurBarre" />
             </span>
             <div class="ui-ligne" style={{ flexWrap: 'wrap', gap: 'var(--e-2)' }} role="group" aria-label="Noter la hauteur atteinte et l’explosivité">
-              {/* Par défaut d'après le nom (tractions, chin-up, muscle-up) : on ne stocke que l'écart à ce défaut. */}
-              <button type="button" class="ex-filtre" aria-pressed={suitHauteur(b)} onClick={() => maj({ suiviHauteur: sembleTraction(b.nom) ? undefined : true })}>
-                Oui (tractions…)
+              {/* Par défaut d'après le nom (tractions, chin-up, muscle-up, tirage vertical) : on ne stocke que l'écart à ce défaut. */}
+              <button type="button" class="ex-filtre" aria-pressed={suitHauteur(b)} onClick={() => maj({ suiviHauteur: hauteurParDefaut(b.nom) ? undefined : true })}>
+                Oui (tractions, tirage vertical…)
               </button>
-              <button type="button" class="ex-filtre" aria-pressed={!suitHauteur(b)} onClick={() => maj({ suiviHauteur: sembleTraction(b.nom) ? false : undefined })}>
+              <button type="button" class="ex-filtre" aria-pressed={!suitHauteur(b)} onClick={() => maj({ suiviHauteur: hauteurParDefaut(b.nom) ? false : undefined })}>
                 Non
               </button>
             </div>
