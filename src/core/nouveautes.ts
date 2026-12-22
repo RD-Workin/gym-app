@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 30,
+    date: '2026-12-22',
+    points: [
+      'Onglet Séance : la carte « Aujourd’hui » propose la séance qui suit logiquement. L’app apprend l’ordre que tu suis vraiment, séances types comme séances perso (« Après Jambes, tu fais souvent Pull »). Touche « Pourquoi cette séance ? » pour voir tes dernières séances.',
+    ],
+  },
+  {
     numero: 29,
     date: '2026-12-22',
     points: [

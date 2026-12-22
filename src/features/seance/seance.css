@@ -241,3 +241,17 @@
 .ap-delaisse b { color: var(--c-alerte); }
 .ap-delaisse-btn { justify-self: start; min-height: 44px; padding: 0 var(--e-3); border-radius: var(--r-sm); border: 1px solid var(--c-action); background: none; color: var(--c-action); font: inherit; font-weight: 600; cursor: pointer; }
 .ap-delaisse-ok { color: var(--c-texte); font-weight: 600; }
+
+/* Carte « Aujourd'hui » (séance proposée selon ton ordre). */
+.auj { display: grid; gap: var(--e-3); }
+.auj-tete { display: flex; justify-content: space-between; align-items: baseline; }
+.auj-date { font-size: var(--t-xs); }
+.auj-seance { display: flex; align-items: center; gap: var(--e-3); color: var(--c-texte); text-decoration: none; min-height: 48px; }
+.auj-texte { display: grid; gap: 2px; min-width: 0; }
+.auj-texte .sc-attenue { font-size: var(--t-sm); }
+.auj-nom { font-size: var(--t-lg); }
+.auj-raison { margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-sm); background: var(--c-surface-2); font-size: var(--t-sm); }
+.auj-pourquoi { justify-self: start; font-weight: 600; padding: 0; }
+.auj-detail { display: grid; gap: var(--e-2); font-size: var(--t-sm); }
+.auj-sequence { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.auj-sequence li { font-size: var(--t-xs); font-weight: 600; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c-seance, var(--c-attenue)) 22%, var(--c-surface-2)); }
