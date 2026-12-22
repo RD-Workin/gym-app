@@ -129,6 +129,13 @@ export interface RecordPerso {
   date: string;
   /** Lest seul, pour un libellé « +10 kg ». */
   lestKg?: number;
+  /**
+   * Vrai record (doré) : charge la plus lourde jamais soulevée, temps tenu le plus long, ou force estimée
+   * battue d'au moins 1 % (le dernier vrai record de force estimée sert de référence, pour qu'une montée
+   * de 0,3 % par séance ne fasse pas un record à chaque fois). Le reste (reps à une charge, charge totale,
+   * petite hausse de force estimée) est un progrès, affiché en vert, pas un record.
+   */
+  majeur?: boolean;
   /** Pour `charge_max` : reps de la série et charge telle que notée (un haltère, lest seul…). */
   reps?: number;
   chargeNoteeKg?: number;
@@ -139,6 +146,8 @@ const cleVariante = (s: Pick<Serie, 'exerciceId' | 'varianteId'>) => `${s.exerci
 /** État courant des meilleurs résultats d'un exercice (ou d'une variante). */
 interface Meilleurs {
   unRm?: RecordPerso;
+  /** Force estimée du dernier vrai record (`majeur`) : référence du seuil de +1 %. */
+  unRmMajeur?: number;
   chargeMax?: RecordPerso;
   /** Clé = charge effective arrondie à 0,5 kg. */
   repsACharge: Map<number, RecordPerso>;
@@ -148,6 +157,12 @@ interface Meilleurs {
   dureeMax?: RecordPerso;
   dureeACharge: Map<number, RecordPerso>;
 }
+
+/** Force estimée : +1 % sur le dernier vrai record pour en faire un nouveau (variation jour à jour ≈ 4 %, Grgic 2020). */
+const SEUIL_RECORD_FORCE = 1.01;
+
+/** Vrais records seulement (dorés) : voir `RecordPerso.majeur`. */
+export const recordsMajeurs = <T extends Pick<RecordPerso, 'majeur'>>(rs: T[]): T[] => rs.filter((r) => r.majeur);
 
 const nouveauxMeilleurs = (): Meilleurs => ({ repsACharge: new Map(), volumeEnCours: new Map(), dureeACharge: new Map() });
 
@@ -164,7 +179,7 @@ function appliquer(m: Meilleurs, s: Serie, poids: number | undefined, date: stri
     const d = s.dureeSec!;
     if (d <= 0) return [];
     if (!m.dureeMax || d > m.dureeMax.valeur) {
-      m.dureeMax = { ...base, type: 'duree_max', valeur: d };
+      m.dureeMax = { ...base, type: 'duree_max', valeur: d, majeur: true };
       battus.push(m.dureeMax);
     }
     // Plus longue tenue à une charge donnée (ex. dead hang à +10 kg) : seulement si cette charge était déjà connue.
@@ -182,11 +197,13 @@ function appliquer(m: Meilleurs, s: Serie, poids: number | undefined, date: stri
   const eps = 1e-9;
 
   if (r != null && (!m.unRm || r > m.unRm.valeur + eps)) {
-    m.unRm = { ...base, type: 'un_rm', valeur: r };
+    const majeur = m.unRmMajeur == null || r >= m.unRmMajeur * SEUIL_RECORD_FORCE;
+    if (majeur) m.unRmMajeur = r;
+    m.unRm = { ...base, type: 'un_rm', valeur: r, majeur };
     battus.push(m.unRm);
   }
   if (c != null && c > 0 && (!m.chargeMax || c > m.chargeMax.valeur + eps)) {
-    m.chargeMax = { ...base, type: 'charge_max', valeur: c, reps: s.reps, chargeNoteeKg: s.chargeKg };
+    m.chargeMax = { ...base, type: 'charge_max', valeur: c, reps: s.reps, chargeNoteeKg: s.chargeKg, majeur: true };
     battus.push(m.chargeMax);
   }
   if (c != null && c > 0 && s.reps > 0) {
@@ -383,7 +400,7 @@ export interface ProgresSeance {
   /** Mieux que la dernière fois : 1RM estimé, sinon charge max, sinon reps max. */
   enHausse: number;
   enBaisse: number;
-  /** Exercices avec au moins un record battu pendant la séance. */
+  /** Exercices avec au moins un vrai record (`majeur`) battu pendant la séance. */
   records: number;
 }
 
@@ -443,7 +460,7 @@ export function progresParSeance(series: Serie[], seances: Map<Id, Pick<Seance, 
     }
   }
   const avecRecord = new Map<Id, Set<string>>();
-  for (const r of bilanRecords(series, poids).evenements) {
+  for (const r of recordsMajeurs(bilanRecords(series, poids).evenements)) {
     const e = avecRecord.get(r.seanceId) ?? new Set();
     e.add(`${r.exerciceId}|${r.varianteId ?? ''}`);
     avecRecord.set(r.seanceId, e);

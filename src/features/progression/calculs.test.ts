@@ -5,6 +5,7 @@ import {
   pointsExercice,
   poidsParSeance,
   recordsBattusPar,
+  recordsMajeurs,
   semainesDAffilee,
   seancesParSemaine,
   tendance,
@@ -105,6 +106,27 @@ describe('records', () => {
     expect(dc.chargeMax?.valeur).toBe(62.5);
     expect(dc.unRm?.seanceId).toBe('j2');
     expect(b.evenements.map((e) => e.type)).toEqual(['un_rm', 'charge_max']);
+  });
+
+  it('doré seulement pour les vrais records : charge la plus lourde, force estimée +1 %', () => {
+    // 60 × 8 → 1RM 76 kg. 60 × 9 : 1RM 78 kg (+2,6 %) = vrai record ; reps à 60 kg = simple progrès.
+    const r = recordsBattusPar(serie({ seanceId: 'j3', chargeKg: 60, reps: 9 }), histo.slice(0, 2), sansPoids);
+    expect(recordsMajeurs(r).map((x) => x.type)).toEqual(['un_rm']);
+    expect(r.find((x) => x.type === 'reps_a_charge')?.majeur).toBeFalsy();
+    // Force estimée qui grimpe de 0,5 % : battue, mais pas un vrai record. La charge la plus lourde, si.
+    const base = [serie({ seanceId: 'j1', chargeKg: 100, reps: 5 })];
+    const a = serie({ seanceId: 'j2', chargeKg: 100.5, reps: 5 });
+    const petit = recordsBattusPar(a, base, sansPoids);
+    expect(petit.filter((x) => x.type !== 'volume_seance').map((x) => [x.type, !!x.majeur])).toEqual([['un_rm', false], ['charge_max', true]]);
+    // Deux petites hausses de suite : le seuil se compare au dernier vrai record (100 × 5), pas à la dernière hausse.
+    const b2 = recordsBattusPar(serie({ seanceId: 'j3', chargeKg: 102, reps: 5 }), [...base, a], sansPoids).find((x) => x.type === 'un_rm');
+    expect(b2?.majeur).toBe(true);
+  });
+
+  it('la charge totale de la séance n’est jamais un vrai record', () => {
+    const j3 = [serie({ seanceId: 'j3', chargeKg: 60, reps: 8 })];
+    const r = recordsBattusPar(serie({ seanceId: 'j3', chargeKg: 40, reps: 12 }), [...histo, ...j3], sansPoids);
+    expect(recordsMajeurs(r)).toEqual([]);
   });
 });
 

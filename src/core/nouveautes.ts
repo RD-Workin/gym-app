@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 26,
+    date: '2026-12-22',
+    points: [
+      'Le doré est réservé aux vrais records : ta charge la plus lourde, ton temps tenu le plus long, ou ta force estimée qui monte d’au moins 1 %. Une rep de plus à une charge déjà faite reste un progrès, en vert.',
+    ],
+  },
+  {
     numero: 25,
     date: '2026-12-17',
     points: [

@@ -77,7 +77,7 @@ export const LEXIQUE = {
     definition: 'PR = Personal Record. Le poids le plus lourd que tu as vraiment soulevé sur cet exercice, même pour 1 ou 3 reps. C’est un fait, pas une estimation ; le 1RM estimé, lui, est ton potentiel.',
   },
   volume: { terme: 'Volume', definition: 'Poids × répétitions, additionnés sur toutes les séries de la séance. Il monte quand tu en fais plus.' },
-  record: { terme: 'Record', definition: 'Ta meilleure perf sur un exercice : record perso (PR, la charge la plus lourde vraiment soulevée), 1RM estimé, ou plus de reps à une charge. Une célébration s’affiche quand tu en bats un.' },
+  record: { terme: 'Record', definition: 'Ta meilleure perf sur un exercice : record perso (PR, la charge la plus lourde vraiment soulevée), temps tenu le plus long, ou 1RM estimé qui monte d’au moins 1 %. Affiché en doré, avec une célébration. Une rep de plus à une charge déjà faite est un progrès, en vert.' },
   progres: {
     terme: 'Séance en progrès',
     definition: 'Au moins un exercice fait mieux que la dernière fois : 1RM estimé plus haut, sinon charge plus lourde, sinon plus de répétitions.',
