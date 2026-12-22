@@ -9,6 +9,15 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 28,
+    date: '2026-12-22',
+    points: [
+      'Avant de démarrer une séance type, l’aperçu montre ce qui t’attend aujourd’hui pour chaque exercice (« Aujourd’hui : ▲ 72,5 kg × 6 »).',
+      'Il montre aussi tes muscles sur 7 jours : ce que tu as déjà fait, et ce que la séance va ajouter. Un muscle délaissé depuis plus de 10 jours ? Ajoute un exercice pour lui en un geste.',
+      'Progrès : les séries par muscle comptent les 7 derniers jours, et plus seulement la semaine en cours.',
+    ],
+  },
+  {
     numero: 27,
     date: '2026-12-22',
     points: [

@@ -216,3 +216,28 @@
 .sc-alt-charge { flex-shrink: 0; font-size: var(--t-sm); font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--c-fond); color: var(--c-texte); white-space: nowrap; }
 .sc-alt-charge.connu { color: var(--c-texte); border: 1px solid var(--c-trait); }
 .sc-feuille-chercher { justify-self: start; font-weight: 600; }
+
+/* Aperçu : objectif du jour et muscles sur 7 jours. Couleurs du thème (vert = progrès, ambre = à renforcer). */
+.ap-bilan { display: flex; align-items: center; gap: var(--e-3); margin: 0; padding: var(--e-3) var(--e-4); border-radius: var(--r-md); background: color-mix(in srgb, var(--c-progres) 12%, var(--c-surface)); font-size: var(--t-sm); }
+.ap-bilan-n { font-family: var(--f-titre); font-size: var(--t-xl); font-weight: 800; color: var(--c-progres); }
+.ap-auj { font-size: var(--t-sm); color: var(--c-attenue); }
+.ap-auj b { color: var(--c-texte); font-weight: 700; }
+.ap-auj.monte b { color: var(--c-progres); }
+.ap-muscles { display: grid; gap: var(--e-3); padding: var(--e-4); border-radius: var(--r-lg); background: var(--c-surface); }
+.ap-muscles-tete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-2); }
+.ap-muscles-titre { font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.ap-petit { margin: 0; font-size: var(--t-xs); }
+.ap-barres { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.ap-barre-ligne { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: var(--e-2); font-size: var(--t-sm); }
+.ap-barre { position: relative; height: 12px; border-radius: 6px; background: var(--c-surface-2); overflow: hidden; }
+.ap-barre > span { position: absolute; top: 0; bottom: 0; }
+.ap-barre-bande { left: 40%; width: 40%; background: color-mix(in srgb, var(--c-progres) 18%, transparent); }
+.ap-barre-fait { left: 0; background: var(--c-attenue); opacity: 0.7; }
+.ap-barre-plus { background: var(--c-seance, var(--c-texte)); }
+.ap-barre-total { text-align: right; font-weight: 600; }
+.ap-barre-total.cible { color: var(--c-progres); }
+.ap-barre-total.peu { color: var(--c-alerte); }
+.ap-delaisse { display: grid; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-sm); background: color-mix(in srgb, var(--c-alerte) 12%, var(--c-surface)); font-size: var(--t-sm); }
+.ap-delaisse b { color: var(--c-alerte); }
+.ap-delaisse-btn { justify-self: start; min-height: 44px; padding: 0 var(--e-3); border-radius: var(--r-sm); border: 1px solid var(--c-action); background: none; color: var(--c-action); font: inherit; font-weight: 600; cursor: pointer; }
+.ap-delaisse-ok { color: var(--c-texte); font-weight: 600; }

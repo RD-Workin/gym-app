@@ -128,7 +128,8 @@ function VueResume({ d, lignes, ouvrir, versMuscle }: { d: DonneesProgression; l
   const aRelancer = lignes
     .filter((l) => l.evolution && l.evolution.etat !== 'hausse' && l.nbSeances >= 6 && l.dateMax != null && Date.now() - l.dateMax > 28 * JOUR && Date.now() - new Date(l.derniere).getTime() < 21 * JOUR)
     .slice(0, 3);
-  const muscles = seriesDuresParMuscle(d.series, d.exercices, lundi);
+  // 7 jours glissants : un mardi, « cette semaine » était presque vide alors que tu t'étais entraîné le week-end.
+  const muscles = seriesDuresParMuscle(d.series, d.exercices, new Date(maintenant.getTime() - 7 * JOUR).toISOString());
   // Records réels (charge soulevée, temps tenu), pas les estimations.
   const derniers = evenements.filter((e) => e.type === 'charge_max' || e.type === 'duree_max').slice(-20).reverse();
   const vus = new Set<string>();
@@ -186,10 +187,10 @@ function VueResume({ d, lignes, ouvrir, versMuscle }: { d: DonneesProgression; l
       <Carte>
         <div class="ui-ligne-entre">
           <span class="prog-carte-titre">Séries dures par muscle <Aide mot="seriesDures" /></span>
-          <span class="ui-attenue prog-petit">cette semaine</span>
+          <span class="ui-attenue prog-petit">7 derniers jours</span>
         </div>
         {muscles.length === 0 ? (
-          <p class="ui-attenue">Aucune série cette semaine.</p>
+          <p class="ui-attenue">Aucune série ces 7 derniers jours.</p>
         ) : (
           <ul class="prog-muscles">
             {muscles.map((g) => (
