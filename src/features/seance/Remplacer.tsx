@@ -42,7 +42,7 @@ export function FeuilleRemplacer({
           </button>
         </div>
         <p class="sc-attenue sc-feuille-intro">
-          Mêmes muscles{muscles ? ` : ${muscles}` : ''}. Ceux que tu as déjà faits d’abord, avec leur charge. Ta séance type ne change pas.
+          Mêmes muscles{muscles ? ` : ${muscles}` : ''}.{alts?.some((a) => a.derniereLe) ? ' Ceux que tu as déjà faits d’abord, avec leur charge.' : ''} Ta séance type ne change pas.
         </p>
         {!alts ? null : alts.length === 0 ? (
           <p class="sc-attenue">Aucun autre exercice pour ces muscles dans ta bibliothèque. Cherche-en un autre ci-dessous.</p>

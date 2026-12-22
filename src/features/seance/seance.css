@@ -234,6 +234,12 @@
 .ap-barre-bande { left: 40%; width: 40%; background: color-mix(in srgb, var(--c-progres) 18%, transparent); }
 .ap-barre-fait { left: 0; background: var(--c-attenue); opacity: 0.7; }
 .ap-barre-plus { background: var(--c-seance, var(--c-texte)); }
+.ap-legende { display: flex; flex-wrap: wrap; gap: 4px var(--e-3); }
+.ap-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.ap-pastille { width: 12px; height: 8px; border-radius: 3px; display: inline-block; }
+.ap-pastille.fait { background: var(--c-attenue); opacity: 0.7; }
+.ap-pastille.plus { background: var(--c-seance, var(--c-texte)); }
+.ap-pastille.bande { background: color-mix(in srgb, var(--c-progres) 35%, transparent); }
 .ap-barre-total { text-align: right; font-weight: 600; }
 .ap-barre-total.cible { color: var(--c-progres); }
 .ap-barre-total.peu { color: var(--c-alerte); }

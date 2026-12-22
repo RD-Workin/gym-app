@@ -31,6 +31,10 @@
 
 .prog-details summary { cursor: pointer; color: var(--c-attenue); font-size: var(--t-sm); font-weight: 600; min-height: var(--cible); display: flex; align-items: center; }
 .prog-details[open] summary { margin-bottom: var(--e-2); }
+.prog-details summary { list-style: none; gap: var(--e-2); }
+.prog-details summary::-webkit-details-marker { display: none; }
+.prog-details summary::after { content: '›'; font-size: var(--t-lg); line-height: 1; transition: transform 0.15s; }
+.prog-details[open] summary::after { transform: rotate(90deg); }
 
 .prog-barres { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 120px; align-items: end; }
 .prog-barre { display: grid; grid-template-rows: auto 1fr auto; height: 100%; text-align: center; }

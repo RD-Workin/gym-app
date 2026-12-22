@@ -192,7 +192,11 @@ export function EcranApercu({ id }: { id: string }) {
             </span>
             <span class="sc-attenue ap-petit">séries dures</span>
           </div>
-          <p class="sc-attenue ap-petit">Gris : déjà fait ces 7 derniers jours. Couleur : ce que cette séance ajoute. Bande verte : 10 à 20 séries par semaine.</p>
+          <p class="sc-attenue ap-petit ap-legende">
+            <span><i class="ap-pastille fait" aria-hidden="true" />déjà fait</span>
+            <span><i class="ap-pastille plus" aria-hidden="true" />cette séance</span>
+            <span><i class="ap-pastille bande" aria-hidden="true" />visé : 10 à 20</span>
+          </p>
           <ul class="ap-barres" aria-label="Séries par muscle">
             {muscles.map((m) => {
               const t = m.fait + m.plus;
