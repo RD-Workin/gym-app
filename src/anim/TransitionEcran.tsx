@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 export type SensTransition = 'avant' | 'arriere' | 'onglet';
 
@@ -23,8 +23,19 @@ export function TransitionEcran({ chemin, children }: { chemin: string; children
     precedent.current = chemin;
   }
   return (
-    <div key={chemin} class={sens.current ? `anim-ecran ${sens.current}` : 'anim-ecran'}>
+    <Ecran key={chemin} sens={sens.current}>
       {children}
-    </div>
+    </Ecran>
   );
+}
+
+/** Un écran : la classe d'entrée (cascade des blocs) ne vit que le temps de l'entrée, pour ne pas rejouer sur ce qui s'ajoute ensuite. */
+function Ecran({ sens, children }: { sens: SensTransition | null; children: ComponentChildren }) {
+  const [entree, setEntree] = useState(!!sens);
+  useEffect(() => {
+    if (!sens) return;
+    const t = window.setTimeout(() => setEntree(false), 900);
+    return () => window.clearTimeout(t);
+  }, []);
+  return <div class={['anim-ecran', sens, entree ? 'entree' : ''].filter(Boolean).join(' ')}>{children}</div>;
 }

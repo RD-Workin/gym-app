@@ -165,3 +165,115 @@
   .anim-reflet::after { display: none; }
 }
 @keyframes anim-bulle-calme { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* =====================  Thème vivant (2026-12-22, maquette validée par Romain)  ===================== */
+
+/* Halo qui respire en haut de chaque écran : orange par défaut, couleur de la séance (--c-seance) quand l'écran la porte,
+   vert sur Progrès. Peint une fois par le GPU (transform + opacity), aucun coût de mise en page. */
+.ui-coquille { overflow-x: clip; }
+/* Pas d'isolation sur la section : les feuilles et voiles en position fixe doivent passer au-dessus de la barre du bas.
+   Le halo (z-index -1) se peint donc dans le contexte racine : le fond est porté par html seul (body transparent). */
+body { background: transparent; }
+.anim-ecran > section { position: relative; }
+.anim-ecran > section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: calc(-1 * var(--e-4));
+  right: calc(-1 * var(--e-4));
+  top: calc(-1 * (var(--zone-haut) + var(--e-3)) - 180px);
+  height: 460px;
+  background: radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in srgb, var(--c-seance, var(--c-halo, var(--c-action))) 30%, transparent), transparent 70%);
+  animation: anim-halo 7s ease-in-out infinite;
+}
+.anim-ecran > section.prog { --c-halo: var(--c-progres); }
+@keyframes anim-halo { 50% { transform: scale(1.08) translateY(12px); opacity: 0.75; } }
+
+/* Entrée d'écran : les blocs montent l'un après l'autre (seulement à l'arrivée sur l'écran). */
+.anim-ecran.entree.avant > section > *,
+.anim-ecran.entree.onglet > section > * { animation: anim-monte 460ms cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.anim-ecran > section > :nth-child(2) { animation-delay: 40ms; }
+.anim-ecran > section > :nth-child(3) { animation-delay: 80ms; }
+.anim-ecran > section > :nth-child(4) { animation-delay: 120ms; }
+.anim-ecran > section > :nth-child(5) { animation-delay: 160ms; }
+.anim-ecran > section > :nth-child(6) { animation-delay: 200ms; }
+.anim-ecran > section > :nth-child(n + 7) { animation-delay: 240ms; }
+
+/* Bouton principal géant : un reflet le balaie de temps en temps. */
+.ui-bouton.primaire.geant { position: relative; overflow: hidden; isolation: isolate; }
+.ui-bouton.primaire.geant::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.25) 50%, transparent 65%);
+  transform: translateX(-120%); animation: anim-reflet 3.6s 1.2s ease-in-out infinite;
+}
+.ui-bouton.primaire.geant:disabled::after { animation: none; }
+
+/* Barre du bas : pilule qui glisse vers l'onglet actif, l'icône saute. */
+.anim-pilule {
+  position: absolute; z-index: 0; pointer-events: none;
+  top: 6px; height: 50px; border-radius: 14px;
+  width: calc((100% - 2 * var(--e-1)) / var(--n) - 12px);
+  left: calc(var(--e-1) + (100% - 2 * var(--e-1)) * var(--i) / var(--n) + 6px);
+  background: rgb(255 122 61 / 0.13);
+  transition: left 380ms cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+.anim-saut { animation: anim-saut 450ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes anim-saut { 40% { transform: translateY(-4px) scale(1.18); } }
+
+/* Lancement de séance : cercle qui s'ouvre depuis le doigt, nom en grand. */
+.anim-lancement {
+  position: fixed; inset: 0; z-index: 60; pointer-events: none;
+  display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; padding: var(--e-5);
+  background: var(--lc, var(--c-action)); color: #0b1020;
+  clip-path: circle(0 at var(--lx) var(--ly));
+  animation: anim-lancement-ouvre 560ms cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+.anim-lancement-titre { font-family: var(--f-titre); font-weight: 800; font-size: var(--t-3xl); line-height: 1; text-transform: uppercase; animation: anim-entree-titre 520ms 240ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.anim-lancement-detail { font-weight: 600; font-size: var(--t-md); animation: anim-monte 420ms 360ms both; }
+.anim-lancement.fin { animation: anim-lancement-sort 420ms ease-in forwards; clip-path: circle(150% at var(--lx) var(--ly)); }
+@keyframes anim-lancement-ouvre { to { clip-path: circle(150% at var(--lx) var(--ly)); } }
+@keyframes anim-lancement-sort { to { opacity: 0; transform: scale(1.06); } }
+
+/* Calendrier de Progrès : les jours faits apparaissent case par case. */
+.cal-jour.fait { animation: anim-case 380ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.cal-grille > :nth-child(7n + 1) { animation-delay: 40ms; } .cal-grille > :nth-child(7n + 2) { animation-delay: 80ms; }
+.cal-grille > :nth-child(7n + 3) { animation-delay: 120ms; } .cal-grille > :nth-child(7n + 4) { animation-delay: 160ms; }
+.cal-grille > :nth-child(7n + 5) { animation-delay: 200ms; } .cal-grille > :nth-child(7n + 6) { animation-delay: 240ms; }
+.cal-grille > :nth-child(7n) { animation-delay: 280ms; }
+@keyframes anim-case { from { opacity: 0; transform: scale(0.4); } }
+
+/* Jours de la semaine (accueil) : ceux où tu t'es entraîné s'allument un à un. */
+.anim-jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.anim-jour { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--c-attenue); }
+.anim-jour i { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--c-surface-2); }
+.anim-jour.fait i { background: var(--c-action); box-shadow: 0 0 10px -2px var(--c-action); animation: anim-allume 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.anim-jour.auj { color: var(--c-texte); font-weight: 700; }
+.anim-jour:nth-child(2) i { animation-delay: 380ms; } .anim-jour:nth-child(3) i { animation-delay: 460ms; }
+.anim-jour:nth-child(4) i { animation-delay: 540ms; } .anim-jour:nth-child(5) i { animation-delay: 620ms; }
+.anim-jour:nth-child(6) i { animation-delay: 700ms; } .anim-jour:nth-child(7) i { animation-delay: 780ms; }
+.anim-jour:nth-child(1) i { animation-delay: 300ms; }
+@keyframes anim-allume { from { transform: scaleX(0.2); opacity: 0.2; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-ecran > section::before, .anim-ecran > section > *, .ui-bouton.primaire.geant::after, .anim-saut,
+  .cal-jour.fait, .anim-jour.fait i, .anim-lancement, .anim-lancement * { animation: none !important; }
+  .anim-pilule { transition: none; }
+}
+
+/* Feuille du bas (Remplacer…) : le fond se fond, la feuille glisse depuis le bas. */
+.sc-feuille-fond { animation: anim-fondu-fond 240ms ease-out both; }
+.sc-feuille { animation: anim-feuille 380ms cubic-bezier(0.2, 1.1, 0.3, 1) both; }
+.sc-feuille > * { animation: anim-monte 420ms 120ms cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes anim-fondu-fond { from { opacity: 0; } }
+@keyframes anim-feuille { from { transform: translateY(100%); } }
+
+/* Aperçu : les barres des muscles se remplissent, l'apport de la séance après ce qui est déjà fait. */
+.ap-barre > span { transform-origin: left center; animation: anim-remplit 620ms 200ms cubic-bezier(0.3, 1.1, 0.4, 1) both; }
+.ap-barre > .ap-barre-plus { animation-delay: 650ms; }
+.ap-bilan { animation: anim-zoom 480ms 150ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes anim-remplit { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-feuille-fond, .sc-feuille, .sc-feuille > *, .ap-barre > span, .ap-bilan { animation: none !important; }
+}

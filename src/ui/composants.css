@@ -49,6 +49,7 @@
   text-decoration: none;
 }
 .ui-barre-onglets a[aria-current='page'] { color: var(--c-action); }
+.ui-barre-onglets a { position: relative; z-index: 1; }
 .ui-barre-icone { display: inline-flex; }
 .ui-barre-onglets svg { width: 24px; height: 24px; }
 
@@ -73,8 +74,12 @@
 .ui-bouton:active { transform: scale(0.97); }
 .ui-bouton:disabled { opacity: 0.4; cursor: default; transform: none; }
 .ui-bouton svg { width: 22px; height: 22px; flex: none; }
-.ui-bouton.primaire { background: var(--c-action); color: var(--c-action-encre); }
-.ui-bouton.secondaire { background: var(--c-surface-2); color: var(--c-texte); }
+.ui-bouton.primaire {
+  background: linear-gradient(180deg, #ff925c, var(--c-action) 55%, #f26a2c);
+  color: var(--c-action-encre);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 26px -12px rgb(255 122 61 / 0.85);
+}
+.ui-bouton.secondaire { background: var(--c-surface-2); color: var(--c-texte); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }
 .ui-bouton.contour { background: transparent; color: var(--c-action); border: 1.5px solid var(--c-trait); }
 .ui-bouton.danger { background: transparent; color: var(--c-danger); border: 1.5px solid var(--c-trait); }
 .ui-bouton.geant {
@@ -91,14 +96,16 @@
 
 /* ---- Carte ---- */
 .ui-carte {
-  background: var(--c-surface);
-  border-radius: var(--r-md);
-  padding: 14px;
+  /* Relief : léger dégradé, reflet d'1 px en haut, ombre douce (thème vivant, 2026-12-22). */
+  background: linear-gradient(180deg, #1a2029, var(--c-surface));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 12px 30px -20px #000;
+  border-radius: var(--r-lg);
+  padding: 16px;
   display: grid;
   gap: var(--e-2);
 }
 .ui-carte.mise-en-avant {
-  background: linear-gradient(135deg, #2a1a12 0%, var(--c-surface) 70%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-seance, var(--c-action)) 20%, var(--c-surface)) 0%, var(--c-surface) 65%);
   border: 1px solid rgb(255 122 61 / 0.2);
 }
 .ui-carte.alerte { border-left: 3px solid var(--c-alerte); }
@@ -145,8 +152,10 @@
   border: 0;
   text-align: left;
 }
+a.ui-element,
+button.ui-element { transition: transform 140ms cubic-bezier(0.2, 1.4, 0.4, 1), background 140ms; }
 a.ui-element:active,
-button.ui-element:active { background: var(--c-surface-2); }
+button.ui-element:active { background: var(--c-surface-2); transform: scale(0.98); }
 .ui-element.surligne { background: rgb(255 212 94 / 0.06); }
 .ui-element-texte { flex: 1; min-width: 0; }
 .ui-element-titre { display: block; font-weight: 600; }

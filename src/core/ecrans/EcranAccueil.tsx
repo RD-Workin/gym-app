@@ -24,7 +24,10 @@ async function etatAccueil() {
   const lundi = new Date();
   lundi.setHours(0, 0, 0, 0);
   lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
-  const semaine = finies.filter((s) => new Date(s.debut) >= lundi).length;
+  const cetteSemaine = finies.filter((s) => new Date(s.debut) >= lundi);
+  const semaine = cetteSemaine.length;
+  // Jours de la semaine (lundi = 0) où une séance a été terminée.
+  const jours = Array.from({ length: 7 }, (_, i) => cetteSemaine.some((s) => (new Date(s.debut).getDay() + 6) % 7 === i));
   const derniere = finies[0];
   const modele = derniere?.modeleId ? await db.modeles.get(derniere.modeleId) : undefined;
   return {
@@ -32,6 +35,7 @@ async function etatAccueil() {
     nouveau: nbSeries === 0,
     bienvenueVue: bienvenue?.valeur === true,
     semaine,
+    jours,
     affilee: semainesDAffilee(finies.map((s) => s.debut)),
     derniere: derniere ? { id: derniere.id, debut: derniere.debut, nom: modele?.nom ?? 'Séance libre' } : null,
   };
@@ -50,6 +54,7 @@ export function EcranAccueil() {
   return (
     <section class="ui-pile acc">
       <h1>Gym App</h1>
+      <p class="acc-bonjour">{salutation()}</p>
       {montrerBienvenue ? <Bienvenue /> : <CarteNouveautes />}
       <RappelSauvegarde />
 
@@ -71,7 +76,7 @@ export function EcranAccueil() {
       {!e.nouveau && (
         <Carte titre="Ton suivi">
           <div class="acc-stats">
-            <Semaine fait={e.semaine} affilee={e.affilee} />
+            <Semaine fait={e.semaine} affilee={e.affilee} jours={e.jours} />
             {e.derniere && (
               <a href={lien(`/seance/${e.derniere.id}`)}>
                 <span class="acc-derniere">{e.derniere.nom}</span>
@@ -133,7 +138,8 @@ export function EtapesDemarrage() {
 }
 
 /** Anneau de la semaine qui se remplit + flamme de régularité. */
-function Semaine({ fait, affilee }: { fait: number; affilee: number }) {
+function Semaine({ fait, affilee, jours }: { fait: number; affilee: number; jours: boolean[] }) {
+  const auj = (new Date().getDay() + 6) % 7;
   const n = useCompteur(fait, 900);
   const vise = SEANCES_VISEES_SEMAINE;
   return (
@@ -146,6 +152,14 @@ function Semaine({ fait, affilee }: { fait: number; affilee: number }) {
         <span class="ui-attenue">séance{fait > 1 ? 's' : ''} cette semaine{fait >= vise ? ' : semaine réussie !' : `, sur ${vise} conseillées`}{' '}
           <Aide texte="3 séances par semaine, c'est le repère conseillé pour progresser sur chaque muscle. L'anneau se remplit à chaque séance terminée." libelle="séances conseillées" />
         </span>
+        <div class="anim-jours" role="img" aria-label={`Jours entraînés cette semaine : ${jours.map((f, i) => (f ? JOURS_LONGS[i] : '')).filter(Boolean).join(', ') || 'aucun'}`}>
+          {JOURS_COURTS.map((j, i) => (
+            <span key={i} class={`anim-jour${jours[i] ? ' fait' : ''}${i === auj ? ' auj' : ''}`} aria-hidden="true">
+              <i />
+              {j}
+            </span>
+          ))}
+        </div>
         {affilee >= 2 && (
           <span class="acc-affilee">
             <Flamme />
@@ -157,4 +171,13 @@ function Semaine({ fait, affilee }: { fait: number; affilee: number }) {
       </div>
     </div>
   );
+}
+
+const JOURS_COURTS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const JOURS_LONGS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/** Bonjour / bon après-midi / bonsoir selon l'heure. */
+function salutation() {
+  const h = new Date().getHours();
+  return `${h < 5 ? 'Bonsoir' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'}. Prêt pour ta séance ?`;
 }

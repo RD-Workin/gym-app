@@ -28,3 +28,5 @@
 .acc-semaine-texte { display: grid; gap: var(--e-2); }
 .acc-affilee { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-sm); color: var(--c-attenue); }
 .acc-affilee b { color: var(--c-texte); font-family: var(--f-titre); font-size: var(--t-lg); }
+.acc-bonjour { margin: calc(-1 * var(--e-2)) 0 0; color: var(--c-attenue); font-size: var(--t-md); }
+.acc-semaine-texte .anim-jours { max-width: 220px; }

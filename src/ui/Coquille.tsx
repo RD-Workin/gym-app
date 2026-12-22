@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { BarrePilule } from '../anim';
 import { Icone, type NomIcone } from './Icone';
 
 export interface OngletNav {
@@ -12,9 +13,10 @@ export interface OngletNav {
 export function BarreOnglets({ onglets }: { onglets: OngletNav[] }) {
   return (
     <nav class="ui-barre-onglets" aria-label="Navigation principale">
+      <BarrePilule index={onglets.findIndex((o) => o.actif)} nombre={onglets.length} />
       {onglets.map((o) => (
         <a key={o.href} href={o.href} aria-current={o.actif ? 'page' : undefined}>
-          <span key={o.actif ? 'actif' : 'inactif'} class={`ui-barre-icone${o.actif ? ' anim-pulse' : ''}`}>
+          <span key={o.actif ? 'actif' : 'inactif'} class={`ui-barre-icone${o.actif ? ' anim-saut' : ''}`}>
             <Icone nom={o.icone} />
           </span>
           {o.libelle}

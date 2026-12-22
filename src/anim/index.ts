@@ -9,3 +9,5 @@ export { useCompteur } from './useCompteur';
 export { Anneau } from './Anneau';
 export { Flamme } from './Flamme';
 export { semainesDAffilee, debutSemaine } from './regularite';
+export { lancement } from './lancement';
+export { BarrePilule } from './BarrePilule';
