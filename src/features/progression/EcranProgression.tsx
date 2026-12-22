@@ -16,6 +16,7 @@ import { FicheProgression } from './FicheProgression';
 import { evaluerObjectif, libelleCible, LIBELLE_STATUT, phraseCourte } from '../objectifs/calculs';
 import { CarteObjectif } from '../objectifs/CarteObjectif';
 import './progression.css';
+import { libelleGroupe } from '../../data/groupes';
 
 type Vue = 'resume' | 'exercices' | 'historique';
 const VUES: { valeur: Vue; libelle: string }[] = [
@@ -196,7 +197,7 @@ function VueResume({ d, lignes, ouvrir, versMuscle }: { d: DonneesProgression; l
             {muscles.map((g) => (
               <li key={g.groupe}>
                 <button type="button" onClick={() => versMuscle(g.groupe)}>
-                  <span class="prog-groupe-nom">{g.groupe}</span>
+                  <span class="prog-groupe-nom">{libelleGroupe(g.groupe)}</span>
                   <span class="prog-jauge prog-jauge-bande">
                     <span class={`prog-jauge-rempli ${repereSeries(g.series)}`} style={{ width: `${Math.min(100, (g.series / 24) * 100)}%` }} />
                   </span>
