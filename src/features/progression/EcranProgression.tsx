@@ -115,7 +115,8 @@ function VueResume({ d, lignes, ouvrir, versMuscle }: { d: DonneesProgression; l
   const { evenements } = useMemo(() => bilanRecords(d.series, d.poids), [d]);
   const terminees = d.seances.filter((s) => s.fin);
   const cetteSemaine = terminees.filter((s) => s.debut >= lundi).length;
-  const recordsMois = evenements.filter((e) => e.date >= debutMois && e.type !== 'reps_a_charge' && e.type !== 'duree_a_charge' && e.type !== 'volume_seance');
+  // Un record par exercice et par séance (la même série bat souvent la charge max et la force estimée).
+  const recordsMois = [...new Map(evenements.filter((e) => e.date >= debutMois && e.majeur).map((e) => [`${e.seanceId}|${e.exerciceId}|${e.varianteId ?? ''}`, e])).values()];
   const affilee = semainesDAffilee(terminees);
 
   // Verdict : moyenne de l'évolution des exercices de force suivis sur 3 mois.

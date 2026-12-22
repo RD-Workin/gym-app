@@ -121,7 +121,7 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
   const hauteurRecord = useMemo(() => hauteurMax(points.flatMap((p) => p.series)), [points]);
   const derniereHauteur = useMemo(() => [...points].reverse().find((p) => p.series.some((x) => x.hauteur != null || x.explosif)), [points]);
   const recs = bilan.actuels.get(`${exerciceId}|${varianteCle}`);
-  const evtsVersion = bilan.evenements.filter((e) => (e.varianteId ?? '') === varianteCle && (e.type === 'un_rm' || e.type === 'charge_max' || e.type === 'duree_max'));
+  const evtsVersion = bilan.evenements.filter((e) => (e.varianteId ?? '') === varianteCle && e.majeur);
   const seancesRecord = new Set(evtsVersion.map((e) => e.seanceId));
   const plages = useMemo(() => recordsParPlage(points), [points]);
 

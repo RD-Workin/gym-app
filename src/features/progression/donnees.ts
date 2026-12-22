@@ -2,7 +2,7 @@
 import { db } from '../../core/db';
 import { useRequete } from '../../core/requetes';
 import type { Exercice, Id, Seance, Serie, Variante } from '../../core/types';
-import { libelleRecord, poidsParSeance, recordsBattusPar, type RecordPerso } from './calculs';
+import { libelleRecord, poidsParSeance, recordsBattusPar, recordsMajeurs, type RecordPerso } from './calculs';
 
 export interface DonneesProgression {
   seances: Seance[];
@@ -37,7 +37,8 @@ export const useDonneesProgression = () => useRequete(charger);
  * Pour 04 (séance en cours), juste après l'enregistrement d'une série :
  *   const recs = await recordsDeLaSerie(serie);
  *   if (recs[0]) afficher <ToastRecord texte={recs[0].texte} … />
- * Renvoie les records battus, le plus important d'abord (vide si aucun).
+ * Renvoie les vrais records battus (dorés, `majeur`), le plus important d'abord (vide si aucun).
+ * Les petits progrès (reps à une charge, charge totale) ont déjà la bulle verte « vs la dernière fois ».
  */
 export async function recordsDeLaSerie(serie: Serie): Promise<(RecordPerso & { texte: string })[]> {
   const [historique, seances, exercice] = await Promise.all([
@@ -50,5 +51,5 @@ export async function recordsDeLaSerie(serie: Serie): Promise<(RecordPerso & { t
     const v = await db.variantes.get(serie.varianteId);
     if (v) nom += ` (${v.nom})`;
   }
-  return recordsBattusPar(serie, historique, poidsParSeance(seances)).map((r) => ({ ...r, texte: libelleRecord(r, nom) }));
+  return recordsMajeurs(recordsBattusPar(serie, historique, poidsParSeance(seances))).map((r) => ({ ...r, texte: libelleRecord(r, nom) }));
 }
