@@ -5,6 +5,8 @@ import { lien } from '../router';
 import { useRequete } from '../requetes';
 import { contexteAutoActif, reglerContexteAuto } from '../../features/contexte/contexte';
 import { echauffementActif, reglerEchauffement } from '../../features/seance/logique';
+import { COULEURS_APP, couleurApp, reglerCouleur } from '../couleurApp';
+import { vibrer } from '../../anim';
 import { LEXIQUE } from '../../data/lexique';
 import { EtapesDemarrage } from './EcranAccueil';
 import './accueil.css';
@@ -16,10 +18,40 @@ export function EcranReglages() {
   }, []);
   const meteoAuto = useRequete(contexteAutoActif);
   const echauffement = useRequete(echauffementActif);
+  const couleur = useRequete(couleurApp);
 
   return (
     <section class="ui-pile acc">
       <h1>Réglages</h1>
+      <Carte titre="Couleur de l’app">
+        <p class="ui-attenue reg-couleur-texte">Pour les boutons, la barre du bas et le halo des écrans.</p>
+        <div class="reg-couleurs" role="group" aria-label="Couleur de l’app">
+          {COULEURS_APP.map((c, i) => (
+            <button
+              key={c.cle}
+              type="button"
+              class="reg-couleur"
+              style={{ '--c': c.hex }}
+              aria-pressed={couleur === c.cle}
+              onClick={() => {
+                vibrer();
+                void reglerCouleur(c.cle);
+              }}
+            >
+              <i aria-hidden="true" />
+              {c.nom}
+              {i === 0 && <small>par défaut</small>}
+            </button>
+          ))}
+        </div>
+      </Carte>
+      <Carte titre="Ces couleurs ne changent pas">
+        <ul class="reg-fixes">
+          <li><b class="vert" />Vert : tu progresses</li>
+          <li><b class="or" />Doré : vrai record</li>
+          <li><b class="seances" />Couleurs de tes séances types</li>
+        </ul>
+      </Carte>
       <label style={{ display: 'flex', gap: 'var(--e-3, 12px)', alignItems: 'flex-start', cursor: 'pointer' }}>
         <input
           type="checkbox"

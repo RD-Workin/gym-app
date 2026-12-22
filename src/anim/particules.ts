@@ -21,6 +21,11 @@ interface Particule {
 }
 
 export const COULEURS = ['#ffd45e', '#ff7a3d', '#3ddc97', '#eef2f6'];
+/** Couleurs par défaut, avec la couleur d'action choisie dans Réglages. */
+function couleursDefaut() {
+  const a = getComputedStyle(document.documentElement).getPropertyValue('--c-action').trim();
+  return a ? [COULEURS[0], a, COULEURS[2], COULEURS[3]] : COULEURS;
+}
 export const COULEURS_OR = ['#ffd45e', '#fff1b8', '#ffb547', '#ffffff'];
 export const COULEURS_PROGRES = ['#3ddc97', '#b6f5d8', '#eef2f6', '#ffd45e'];
 /** Plafond global : au-delà, les plus anciennes particules sont retirées (fluidité sur iPhone). */
@@ -141,7 +146,7 @@ function lancer() {
 export function eclat(x: number, y: number, o: OptionsEclat = {}) {
   if (mouvementReduit() || typeof document === 'undefined') return;
   preparerToile();
-  const couleurs = o.couleurs ?? COULEURS;
+  const couleurs = o.couleurs ?? couleursDefaut();
   const forme = o.forme ?? 'etincelle';
   const force = o.force ?? 6;
   const n = Math.min(o.nombre ?? 24, 160);

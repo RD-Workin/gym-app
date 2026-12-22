@@ -83,7 +83,7 @@
 }
 
 /* Bilan de fin de séance (effets : 09). */
-.bil { display: grid; gap: var(--e-3); padding: var(--e-4); border-radius: var(--r-lg); background: radial-gradient(120% 90% at 50% 0%, rgb(255 122 61 / 0.22), transparent 60%), var(--c-surface); border: 1px solid rgb(255 122 61 / 0.35); overflow: hidden; }
+.bil { display: grid; gap: var(--e-3); padding: var(--e-4); border-radius: var(--r-lg); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c-action) 22%, transparent), transparent 60%), var(--c-surface); border: 1px solid color-mix(in srgb, var(--c-action) 35%, transparent); overflow: hidden; }
 .bil-titre { font-family: var(--f-titre); font-weight: 800; font-size: var(--t-2xl); text-transform: uppercase; line-height: 1; text-align: center; color: var(--c-action); }
 .bil-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: var(--e-2); text-align: center; }
 .bil-tuiles > div { display: grid; gap: 2px; padding: var(--e-3) var(--e-1); border-radius: var(--r-sm); background: var(--c-surface-2); }
