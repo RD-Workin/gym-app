@@ -9,6 +9,13 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 27,
+    date: '2026-12-22',
+    points: [
+      'Machine prise ? En séance, « Remplacer » à côté du nom de l’exercice propose des exercices pour les mêmes muscles, avec leur charge. Le remplaçant prend sa place pour aujourd’hui, et tu peux le garder dans ta séance type.',
+    ],
+  },
+  {
     numero: 26,
     date: '2026-12-22',
     points: [

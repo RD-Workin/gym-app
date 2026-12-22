@@ -22,6 +22,7 @@ import { SeancesHabituelles } from '../modeles/SeancesHabituelles';
 import { Pastille } from '../modeles/Pastille';
 import { initiales, parRang } from '../modeles/rangement';
 import { ChoixExercice } from './ChoixExercice';
+import { FeuilleRemplacer } from './Remplacer';
 import { Chrono } from './Chrono';
 import { marquerBilan } from './bilan';
 import { useEcranAllume } from './ecranAllume';
@@ -317,6 +318,10 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const etapesEchauf = bloc && plan?.echauffement?.blocId === bloc.id ? plan.echauffement.etapes : undefined;
 
   const [choix, setChoix] = useState(false);
+  /** Feuille « Remplacer », puis recherche libre d'un remplaçant. */
+  const [remplacer, setRemplacer] = useState<false | 'feuille' | 'chercher'>(false);
+  /** Bloc dont le remplaçant vient d'être gardé dans la séance type (message de confirmation). */
+  const [garde, setGarde] = useState<string>();
   const [edition, setEdition] = useState<Serie>();
   const [rirVisible, setRirVisible] = useState(false);
   const [saisie, setSaisie] = useState<Saisie>();
@@ -408,6 +413,36 @@ function SeanceActive({ seance }: { seance: Seance }) {
     if (!bloc || faites.length) return;
     const blocs = plan.blocs.filter((_, i) => i !== plan.actif);
     setPlan({ ...plan, blocs, actif: Math.max(0, Math.min(plan.actif, blocs.length - 1)), ouvert: false });
+  };
+
+  /** L'exercice ouvert est remplacé par `e` pour aujourd'hui : même place, mêmes séries et reps cibles. */
+  const remplacerPar = (e: Exercice) => {
+    setRemplacer(false);
+    if (!bloc || faites.length || e.id === bloc.exerciceId) return;
+    const origine = plan.remplaces?.[bloc.id] ?? bloc.exerciceId;
+    const remplaces = { ...plan.remplaces };
+    if (e.id === origine) delete remplaces[bloc.id];
+    else remplaces[bloc.id] = origine;
+    setEdition(undefined);
+    setPlan({
+      ...plan,
+      remplaces,
+      blocs: plan.blocs.map((b, i) => (i === plan.actif ? { ...b, exerciceId: e.id, varianteId: undefined, explosif: undefined } : b)),
+      versionAuto: plan.versionAuto?.filter((id) => id !== bloc.id),
+      echauffement: plan.echauffement?.blocId === bloc.id ? undefined : plan.echauffement,
+      echauffementPasse: plan.echauffementPasse?.filter((id) => id !== bloc.id),
+    });
+  };
+  const origineRemplacee = bloc ? plan.remplaces?.[bloc.id] : undefined;
+  const blocDansModele = !!bloc && !!modele && modele.blocs.some((b) => b.id === bloc.id);
+  /** « Garder dans la séance type » : le remplaçant prend la place de l'exercice dans la séance type aussi. */
+  const garderRemplacement = async () => {
+    if (!bloc || !modele) return;
+    await db.modeles.put({ ...modele, blocs: modele.blocs.map((b) => (b.id === bloc.id ? { ...b, exerciceId: bloc.exerciceId, varianteId: undefined, explosif: undefined } : b)), modifieLe: maintenant() });
+    const remplaces = { ...plan.remplaces };
+    delete remplaces[bloc.id];
+    setPlan({ ...plan, remplaces });
+    setGarde(bloc.id);
   };
 
   const valider = async (e?: Event) => {
@@ -506,6 +541,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const echauffementEnCours = !!etapesEchauf && saisie?.type === 'echauffement' && !travailFaites.length && nbEchauf < etapesEchauf.length;
 
   if (choix) return <ChoixExercice onChoix={ajouterExercice} onAnnuler={() => setChoix(false)} />;
+  if (remplacer === 'chercher') return <ChoixExercice titre={`Remplacer ${nom(plan.actif)}`} onChoix={remplacerPar} onAnnuler={() => setRemplacer('feuille')} />;
 
   const titre = modele?.nom ?? 'Séance libre';
   const reglageAffiche = saisie?.reglagesMachine ?? exercice?.reglagesMachine;
@@ -681,6 +717,17 @@ function SeanceActive({ seance }: { seance: Seance }) {
   return (
     <section class="sc sc-active">
       {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
+      {remplacer === 'feuille' && exerciceBrut && (
+        <FeuilleRemplacer
+          cible={exerciceBrut}
+          exclus={new Set(plan.blocs.map((b) => b.exerciceId))}
+          reps={plageDuBloc(bloc!, !!exerciceBrut.enSecondes)?.min ?? 8}
+          poidsCorporelKg={poidsCorps}
+          onChoix={remplacerPar}
+          onChercher={() => setRemplacer('chercher')}
+          onFermer={() => setRemplacer(false)}
+        />
+      )}
       <div class="sc-entete sc-entete-exo">
         <button type="button" class="sc-retour-liste" onClick={() => versListe()}>
           <Icone nom="retour" />
@@ -726,7 +773,36 @@ function SeanceActive({ seance }: { seance: Seance }) {
                 }}
               />
             )}
-            <div class="sc-nom-exo">{nom(plan.actif)}</div>
+            <div class="sc-titre-exo">
+              <div class="sc-nom-exo">{nom(plan.actif)}</div>
+              {/* Machine prise, matériel absent : un autre exercice pour les mêmes muscles, sans retirer puis ajouter (demande de Romain). */}
+              {!faites.length && grp.length === 1 && exerciceBrut && (
+                <button type="button" class="sc-remplacer" onClick={() => setRemplacer('feuille')} aria-label={`Remplacer ${nom(plan.actif)} par un autre exercice`}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 7h13l-3-3M20 17H7l3 3" />
+                  </svg>
+                  Remplacer
+                </button>
+              )}
+            </div>
+            {garde === bloc?.id && modele && (
+              <p class="sc-remplace-note" role="status">
+                <b>{nom(plan.actif)}</b> est maintenant dans ta séance type {modele.nom}.
+              </p>
+            )}
+            {origineRemplacee && (
+              <p class="sc-remplace-note" role="status">
+                Remplace <b>{exercices.get(origineRemplacee)?.nom ?? 'l’exercice prévu'}</b> pour aujourd’hui.
+                {blocDansModele && modele ? (
+                  <>
+                    {' '}Ta séance type ne change pas.{' '}
+                    <button type="button" class="sc-lien sc-lien-inline" onClick={garderRemplacement}>
+                      Garder dans la séance type
+                    </button>
+                  </>
+                ) : null}
+              </p>
+            )}
             {versions && exerciceBrut && (
               <ChoixVersion
                 exercice={exerciceBrut}

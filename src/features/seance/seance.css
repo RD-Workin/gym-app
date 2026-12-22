@@ -197,3 +197,22 @@
 .sc-boucle-texte b { font-family: var(--f-titre); font-weight: 800; font-size: 24px; text-transform: uppercase; line-height: 1; }
 .sc-boucle-plus { justify-self: center; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .sc-boucle, .sc-exo-ligne, .sc-statut-arc { animation: none; transition: none; } }
+
+/* Remplacer un exercice (feuille du bas). Couleurs du thème uniquement (le fil dynamisme anime par-dessus). */
+.sc-titre-exo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-2); }
+.sc-remplacer { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--e-3); border-radius: var(--r-sm); border: 1px solid var(--c-trait); background: var(--c-surface); color: var(--c-texte); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; margin-top: 4px; }
+.sc-remplacer svg { width: 16px; height: 16px; }
+.sc-remplace-note { background: var(--c-surface-2); border-radius: var(--r-sm); padding: var(--e-2) var(--e-3); font-size: var(--t-sm); color: var(--c-attenue); }
+.sc-remplace-note b { color: var(--c-texte); }
+.sc-feuille-fond { position: fixed; inset: 0; z-index: 20; background: rgb(5 7 10 / 0.65); display: flex; align-items: flex-end; }
+.sc-feuille { width: 100%; max-height: 85vh; overflow-y: auto; box-sizing: border-box; background: var(--c-surface); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--e-2) var(--e-4) calc(var(--e-5) + var(--zone-bas)); display: grid; gap: var(--e-3); }
+.sc-feuille-poignee { justify-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--c-trait); }
+.sc-feuille-titre { margin: 0; font-size: var(--t-lg); }
+.sc-feuille-intro { margin: 0; font-size: var(--t-sm); }
+.sc-alts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.sc-alt { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding: var(--e-3); border: 0; border-radius: var(--r-sm); background: var(--c-surface-2); color: var(--c-texte); font: inherit; text-align: left; cursor: pointer; }
+.sc-alt-texte { display: grid; gap: 2px; }
+.sc-alt-texte .sc-attenue { font-size: var(--t-xs); }
+.sc-alt-charge { flex-shrink: 0; font-size: var(--t-sm); font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--c-fond); color: var(--c-texte); white-space: nowrap; }
+.sc-alt-charge.connu { color: var(--c-texte); border: 1px solid var(--c-trait); }
+.sc-feuille-chercher { justify-self: start; font-weight: 600; }

@@ -10,7 +10,7 @@ import { passeFiltres, trierExercices } from '../exercices/tri';
 import '../exercices/exercices.css';
 
 /** Liste d'exercices filtrable, pour la séance et l'éditeur de modèles. Favoris en haut. */
-export function ChoixExercice({ onChoix, onAnnuler }: { onChoix: (e: Exercice) => void; onAnnuler: () => void }) {
+export function ChoixExercice({ onChoix, onAnnuler, titre = 'Ajouter un exercice' }: { onChoix: (e: Exercice) => void; onAnnuler: () => void; titre?: string }) {
   const [q, setQ] = useState('');
   const [favoris, setFavoris] = useState(false);
   const [muscle, setMuscle] = useState('');
@@ -30,7 +30,7 @@ export function ChoixExercice({ onChoix, onAnnuler }: { onChoix: (e: Exercice) =
   return (
     <div class="sc-choix" role="dialog" aria-label="Choisir un exercice">
       <div class="sc-entete">
-        <h2>Ajouter un exercice</h2>
+        <h2>{titre}</h2>
         <Bouton variante="secondaire" onClick={onAnnuler}>
           Fermer
         </Bouton>
