@@ -23,9 +23,9 @@ export function EcranReglages() {
   return (
     <section class="ui-pile acc">
       <h1>Réglages</h1>
-      <Carte titre="Couleur de l'app">
+      <Carte titre="Couleur de l’app">
         <p class="ui-attenue reg-couleur-texte">Pour les boutons, la barre du bas et le halo des écrans.</p>
-        <div class="reg-couleurs" role="group" aria-label="Couleur de l'app">
+        <div class="reg-couleurs" role="group" aria-label="Couleur de l’app">
           {COULEURS_APP.map((c, i) => (
             <button
               key={c.cle}

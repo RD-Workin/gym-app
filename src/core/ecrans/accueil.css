@@ -34,7 +34,7 @@
 /* Réglages › Couleur de l'app (09, maquette validée le 2026-12-22) */
 .reg-couleur-texte { margin: 0; font-size: var(--t-sm); }
 .reg-couleurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
-.reg-couleur { min-height: 88px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 12px 6px 10px; border: 0; border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: var(--t-sm); cursor: pointer; transition: transform 150ms var(--anim-ressort), box-shadow 200ms; }
+.reg-couleur { min-height: 88px; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 12px 6px 10px; border: 0; border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: var(--t-sm); cursor: pointer; transition: transform 150ms var(--anim-ressort), box-shadow 200ms; }
 .reg-couleur:active { transform: scale(0.95); }
 .reg-couleur > i { width: 34px; height: 34px; border-radius: 50%; background: var(--c); box-shadow: 0 0 18px -4px var(--c); display: grid; place-items: center; }
 .reg-couleur[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--c); }
