@@ -54,7 +54,7 @@ export function EcranAccueil() {
   return (
     <section class="ui-pile acc">
       <h1>Gym App</h1>
-      <p class="acc-bonjour">{salutation()}</p>
+      <p class="acc-bonjour">{salutation(!e.nouveau && e.jours[(new Date().getDay() + 6) % 7])}</p>
       {montrerBienvenue ? <Bienvenue /> : <CarteNouveautes />}
       <RappelSauvegarde />
 
@@ -176,8 +176,9 @@ function Semaine({ fait, affilee, jours }: { fait: number; affilee: number; jour
 const JOURS_COURTS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const JOURS_LONGS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
-/** Bonjour / bon après-midi / bonsoir selon l'heure. */
-function salutation() {
+/** Bonjour / bon après-midi / bonsoir selon l'heure ; tournure neutre (pas de « prêt / prête »). */
+function salutation(faiteAujourdhui: boolean) {
   const h = new Date().getHours();
-  return `${h < 5 ? 'Bonsoir' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'}. Prêt pour ta séance ?`;
+  const bonjour = h < 5 ? 'Bonsoir' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  return `${bonjour}. ${faiteAujourdhui ? 'Séance faite aujourd’hui, bien joué.' : 'On s’entraîne ?'}`;
 }

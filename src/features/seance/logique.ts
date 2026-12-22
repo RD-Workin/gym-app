@@ -57,7 +57,7 @@ export async function demarrerSeance(modele?: Modele, blocs?: BlocModele[]): Pro
   if (enCours) return enCours.id;
   // Lancement animé (09) pendant l'écriture en base : la séance s'affiche quand il se termine.
   const nb = (blocs ?? modele?.blocs ?? []).length;
-  const anim = lancement({ titre: modele?.nom ?? 'Séance libre', detail: nb ? `C'est parti · ${nb} exercice${nb > 1 ? 's' : ''}` : "C'est parti", couleur: hexCouleur(modele?.couleur) });
+  const anim = lancement({ titre: modele?.nom ?? 'Séance libre', detail: nb ? `C’est parti · ${nb} exercice${nb > 1 ? 's' : ''}` : 'C’est parti', couleur: hexCouleur(modele?.couleur) });
   const t = maintenant();
   const precedente = await db.seances.orderBy('debut').reverse().first();
   const seance: Seance = {
