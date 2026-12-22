@@ -75,9 +75,9 @@
 .ui-bouton:disabled { opacity: 0.4; cursor: default; transform: none; }
 .ui-bouton svg { width: 22px; height: 22px; flex: none; }
 .ui-bouton.primaire {
-  background: linear-gradient(180deg, #ff925c, var(--c-action) 55%, #f26a2c);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-action), #fff 18%), var(--c-action) 55%, color-mix(in srgb, var(--c-action), #000 6%));
   color: var(--c-action-encre);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 26px -12px rgb(255 122 61 / 0.85);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 26px -12px color-mix(in srgb, var(--c-action) 85%, transparent);
 }
 .ui-bouton.secondaire { background: var(--c-surface-2); color: var(--c-texte); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }
 .ui-bouton.contour { background: transparent; color: var(--c-action); border: 1.5px solid var(--c-trait); }
@@ -106,7 +106,7 @@
 }
 .ui-carte.mise-en-avant {
   background: linear-gradient(135deg, color-mix(in srgb, var(--c-seance, var(--c-action)) 20%, var(--c-surface)) 0%, var(--c-surface) 65%);
-  border: 1px solid rgb(255 122 61 / 0.2);
+  border: 1px solid color-mix(in srgb, var(--c-action) 20%, transparent);
 }
 .ui-carte.alerte { border-left: 3px solid var(--c-alerte); }
 .ui-carte.progres { border-left: 3px solid var(--c-progres); }

@@ -30,3 +30,20 @@
 .acc-affilee b { color: var(--c-texte); font-family: var(--f-titre); font-size: var(--t-lg); }
 .acc-bonjour { margin: calc(-1 * var(--e-2)) 0 0; color: var(--c-attenue); font-size: var(--t-md); }
 .acc-semaine-texte .anim-jours { max-width: 220px; }
+
+/* Réglages › Couleur de l'app (09, maquette validée le 2026-12-22) */
+.reg-couleur-texte { margin: 0; font-size: var(--t-sm); }
+.reg-couleurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
+.reg-couleur { min-height: 88px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 12px 6px 10px; border: 0; border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-texte); font: inherit; font-size: var(--t-sm); cursor: pointer; transition: transform 150ms var(--anim-ressort), box-shadow 200ms; }
+.reg-couleur:active { transform: scale(0.95); }
+.reg-couleur > i { width: 34px; height: 34px; border-radius: 50%; background: var(--c); box-shadow: 0 0 18px -4px var(--c); display: grid; place-items: center; }
+.reg-couleur[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--c); }
+.reg-couleur[aria-pressed='true'] > i::after { content: ''; width: 12px; height: 7px; border-left: 3px solid #111; border-bottom: 3px solid #111; transform: translateY(-2px) rotate(-45deg); }
+.reg-couleur small { color: var(--c-attenue); font-size: 11px; line-height: 1; }
+.reg-fixes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); font-size: var(--t-sm); }
+.reg-fixes li { display: flex; align-items: center; gap: 10px; }
+.reg-fixes b { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.reg-fixes .vert { background: var(--c-progres); }
+.reg-fixes .or { background: var(--c-record); }
+.reg-fixes .seances { background: conic-gradient(#5b9cff 0 25%, #a78bfa 0 50%, #f472b6 0 75%, #2fd0e4 0); }
+@media (prefers-reduced-motion: reduce) { .reg-couleur { transition: none; } }

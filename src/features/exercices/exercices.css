@@ -45,7 +45,7 @@
 .ex-corps-vue { margin: 0; display: grid; justify-items: center; gap: var(--e-1); }
 .ex-corps-vue svg { width: 100%; height: auto; max-height: 300px; overflow: visible; }
 .ex-zone polygon { fill: var(--c-surface-2); stroke: var(--c-fond); stroke-width: 0.6; transition: fill var(--anim-rapide); }
-.ex-zone.secondaire polygon { fill: rgb(255 122 61 / 0.38); }
+.ex-zone.secondaire polygon { fill: color-mix(in srgb, var(--c-action) 38%, transparent); }
 .ex-zone.actif polygon { fill: var(--c-action); }
 .ex-zone.touchable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ex-zone.touchable:not(.actif):active polygon { fill: var(--c-trait); }
