@@ -7,6 +7,8 @@ import { fmtDuree, signeLest, uniteCharge } from '../../core/calculs';
 import { suitHauteur } from '../../core/hauteur';
 import type { BlocModele, Exercice, Id, Modele, ModeCharge, Seance, Serie, TypeSerie } from '../../core/types';
 import { remplirContexte } from '../contexte/contexte';
+import { lancement } from '../../anim/lancement';
+import { hexCouleur } from '../modeles/rangement';
 
 /** État de l'écran gardé dans `reglages` (clé ci-dessous) : plan, exercice affiché. */
 export interface PlanSeance {
@@ -53,6 +55,9 @@ export const ecrirePlan = (p: PlanSeance) => db.reglages.put({ cle: CLE_PLAN, va
 export async function demarrerSeance(modele?: Modele, blocs?: BlocModele[]): Promise<Id> {
   const enCours = await db.seances.filter((s) => !s.fin).first();
   if (enCours) return enCours.id;
+  // Lancement animé (09) pendant l'écriture en base : la séance s'affiche quand il se termine.
+  const nb = (blocs ?? modele?.blocs ?? []).length;
+  const anim = lancement({ titre: modele?.nom ?? 'Séance libre', detail: nb ? `C’est parti · ${nb} exercice${nb > 1 ? 's' : ''}` : 'C’est parti', couleur: hexCouleur(modele?.couleur) });
   const t = maintenant();
   const precedente = await db.seances.orderBy('debut').reverse().first();
   const seance: Seance = {
@@ -68,6 +73,7 @@ export async function demarrerSeance(modele?: Modele, blocs?: BlocModele[]): Pro
     await ecrirePlan({ seanceId: seance.id, blocs: (blocs ?? modele?.blocs ?? []).map((b) => ({ ...b })), actif: 0 });
   });
   void remplirContexte(seance.id);
+  await anim;
   return seance.id;
 }
 
