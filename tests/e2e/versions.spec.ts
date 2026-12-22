@@ -17,6 +17,8 @@ test('curl à la poulie en prise marteau, développé couché avec pause', async
   await page.getByRole('button', { name: /^Enregistrer \d+ séries?/ }).click();
   await expect(page.locator('.sr-confirmation')).toBeVisible();
   await page.reload();
+  // Exercice déjà pratiqué : la fiche commence par la progression, « Noter une perf » est replié dessous.
+  await page.getByText('Noter une perf sans séance').click();
   // La fois suivante, la version de la dernière fois est reprise.
   await expect(page.getByRole('button', { name: /Version Poulie · marteau/ })).toBeVisible();
 

@@ -9,6 +9,37 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 30,
+    date: '2026-12-22',
+    points: [
+      'Onglet Séance : la carte « Aujourd’hui » propose la séance qui suit logiquement. L’app apprend l’ordre que tu suis vraiment, séances types comme séances perso (« Après Jambes, tu fais souvent Pull »). Touche « Pourquoi cette séance ? » pour voir tes dernières séances.',
+    ],
+  },
+  {
+    numero: 29,
+    date: '2026-12-22',
+    points: [
+      'La fiche d’un exercice commence par ta force et sa courbe. Juste en dessous : ce qui t’attend la prochaine fois, puis ta charge la plus lourde, ta dernière fois et ta force max.',
+      '« Noter une perf » est replié sous la courbe quand tu as déjà fait l’exercice. Les 5 dernières séances de l’historique s’affichent, et « Tout voir » montre le reste.',
+    ],
+  },
+  {
+    numero: 28,
+    date: '2026-12-22',
+    points: [
+      'Avant de démarrer une séance type, l’aperçu montre ce qui t’attend aujourd’hui pour chaque exercice (« Aujourd’hui : ▲ 72,5 kg × 6 »).',
+      'Il montre aussi tes muscles sur 7 jours : ce que tu as déjà fait, et ce que la séance va ajouter. Un muscle délaissé depuis plus de 10 jours ? Ajoute un exercice pour lui en un geste.',
+      'Progrès : les séries par muscle comptent les 7 derniers jours, et plus seulement la semaine en cours.',
+    ],
+  },
+  {
+    numero: 27,
+    date: '2026-12-22',
+    points: [
+      'Machine prise ? En séance, « Remplacer » à côté du nom de l’exercice propose des exercices pour les mêmes muscles, avec leur charge. Le remplaçant prend sa place pour aujourd’hui, et tu peux le garder dans ta séance type.',
+    ],
+  },
+  {
     numero: 26,
     date: '2026-12-22',
     points: [

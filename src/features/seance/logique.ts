@@ -23,6 +23,8 @@ export interface PlanSeance {
   ouvert?: boolean;
   /** Blocs rangés dans « Faits » à la main (« J'ai fini cet exercice »), même sans toutes leurs séries cibles. */
   finis?: Id[];
+  /** Exercices remplacés aujourd'hui (« Remplacer ») : id du bloc → exercice d'origine. La séance type ne change pas. */
+  remplaces?: Record<Id, Id>;
 }
 
 export const CLE_PLAN = 'seance.plan';

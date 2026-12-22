@@ -18,10 +18,13 @@ import { BandeauContexte } from '../contexte/BandeauContexte';
 import { SEANCES_BONUS, rangDepart } from '../../data/bibliotheque';
 import { chargerHistoriqueHabitudes, origineDe, refaireSeance } from '../modeles/modeles';
 import { seancesHabituelles } from '../modeles/habitudes';
-import { SeancesHabituelles } from '../modeles/SeancesHabituelles';
+import { SeancesHabituelles, nomHabitude } from '../modeles/SeancesHabituelles';
+import { apprendreOrdre, type Famille } from '../modeles/ordre';
+import { CarteAujourdhui, type InfoFamille } from '../modeles/Aujourdhui';
 import { Pastille } from '../modeles/Pastille';
-import { initiales, parRang } from '../modeles/rangement';
+import { hexCouleur, initiales, parRang } from '../modeles/rangement';
 import { ChoixExercice } from './ChoixExercice';
+import { FeuilleRemplacer } from './Remplacer';
 import { Chrono } from './Chrono';
 import { marquerBilan } from './bilan';
 import { useEcranAllume } from './ecranAllume';
@@ -89,12 +92,17 @@ function Demarrage() {
     const h = await chargerHistoriqueHabitudes();
     const habitudes = seancesHabituelles(h.seances, h.modeles);
     const parId = new Map((await db.exercices.toArray()).map((e) => [e.id, e]));
-    return { modeles, deCote, ini: initiales(tous), tous, derniere, recentes: seances.filter((s) => s.fin).slice(0, 5), premiere: seances.length === 0, habitudes, parId };
+    // Séance proposée selon ton ordre réel (séances types et perso), sinon la rotation ci-dessus.
+    const proposables = tous.filter((m) => !m.deCote).map((m) => ({ id: m.id, exercices: m.blocs.map((b) => b.exerciceId) }));
+    const nomFamille = (f: Famille) =>
+      f.startsWith('m:') ? (tous.find((m) => m.id === f.slice(2))?.nom ?? 'Séance') : nomHabitude(habitudes.find((x) => x.derniere.id === f.slice(2))?.derniere.exercices ?? [], parId);
+    const ordre = apprendreOrdre(h.seances, proposables, habitudes, nomFamille);
+    return { modeles, deCote, ini: initiales(tous), tous, derniere, recentes: seances.filter((s) => s.fin).slice(0, 5), premiere: seances.length === 0, habitudes, parId, ordre, nomFamille };
   });
   const [occupe, setOccupe] = useState(false);
   const [voirDeCote, setVoirDeCote] = useState(false);
   if (!donnees) return null;
-  const { modeles, deCote, ini, tous, derniere, recentes, premiere, habitudes, parId } = donnees;
+  const { modeles, deCote, ini, tous, derniere, recentes, premiere, habitudes, parId, ordre, nomFamille } = donnees;
   const pastille = (m: Modele) => <Pastille couleur={m.couleur} initiales={ini.get(m.id) ?? ''} />;
   // Des habitudes : elles passent devant, les séances types restent juste en dessous.
   const avecHabitudes = habitudes.length > 0;
@@ -116,6 +124,18 @@ function Demarrage() {
     const j = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
     return j === 0 ? "aujourd'hui" : j === 1 ? 'hier' : `il y a ${j} j`;
   };
+  /** Nom, pastille et départ d'une famille (séance type ou séance perso) pour la carte « Aujourd'hui ». */
+  const infoFamille = (f: Famille): InfoFamille | undefined => {
+    if (f.startsWith('m:')) {
+      const m = tous.find((x) => x.id === f.slice(2));
+      if (!m) return undefined;
+      return { nom: m.nom, pastille: pastille(m), detail: `${m.blocs.length} exercices · faite ${ilYa(derniere.get(m.id))}`, couleur: hexCouleur(m.couleur), href: lien(`/seance/apercu/${m.id}`), demarrer: () => void lancer(m) };
+    }
+    const hb = habitudes.find((x) => x.derniere.id === f.slice(2));
+    if (!hb) return undefined;
+    const nom = nomFamille(f);
+    return { nom, pastille: <Pastille initiales={nom.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()} />, detail: `${hb.derniere.exercices.length} exercices · séance perso · faite ${ilYa(hb.derniere.debut)}`, demarrer: () => void refaire(hb.derniere.id) };
+  };
 
   return (
     <section class="sc">
@@ -134,10 +154,12 @@ function Demarrage() {
           </Bouton>
         </Carte>
       )}
+      {ordre && !premiere && <CarteAujourdhui ordre={ordre} info={infoFamille} occupe={occupe} />}
       <SeancesHabituelles habitudes={habitudes} parId={parId} />
       {tous.length > 0 ? (
         <>
-          {modeles.length > 0 && <Carte
+          {/* « À faire ensuite » (rotation) seulement quand l'app n'a pas encore appris ton ordre. */}
+          {modeles.length > 0 && !ordre && <Carte
             titre={premiere ? 'Séances types prêtes' : avecHabitudes ? 'Séance type à faire ensuite' : 'À faire ensuite'}
             aside={premiere ? undefined : <Puce>{ilYa(derniere.get(modeles[0].id))}</Puce>}
             ton={premiere || avecHabitudes ? 'neutre' : 'mise-en-avant'}
@@ -152,13 +174,13 @@ function Demarrage() {
               {modeles[0].nom}
             </Bouton>
           </Carte>}
-          {tous.length > 1 && (
+          {(tous.length > 1 || ordre) && (
             <span class="ui-surtitre rg-surtitre">
-              Autres séances types
+              {ordre ? 'Tes séances types' : 'Autres séances types'}
               <a href={lien('/modeles/ranger')}>Ranger la liste</a>
             </span>
           )}
-          {modeles.slice(1).map((m) => (
+          {(ordre ? modeles : modeles.slice(1)).map((m) => (
             <Bouton key={m.id} variante="secondaire" taille="large" debut={pastille(m)} detail={`${quoi(m)}${m.blocs.length} exercices · ${ilYa(derniere.get(m.id))}`} href={lien(`/seance/apercu/${m.id}`)}>
               {m.nom}
             </Bouton>
@@ -317,6 +339,10 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const etapesEchauf = bloc && plan?.echauffement?.blocId === bloc.id ? plan.echauffement.etapes : undefined;
 
   const [choix, setChoix] = useState(false);
+  /** Feuille « Remplacer », puis recherche libre d'un remplaçant. */
+  const [remplacer, setRemplacer] = useState<false | 'feuille' | 'chercher'>(false);
+  /** Bloc dont le remplaçant vient d'être gardé dans la séance type (message de confirmation). */
+  const [garde, setGarde] = useState<string>();
   const [edition, setEdition] = useState<Serie>();
   const [rirVisible, setRirVisible] = useState(false);
   const [saisie, setSaisie] = useState<Saisie>();
@@ -408,6 +434,39 @@ function SeanceActive({ seance }: { seance: Seance }) {
     if (!bloc || faites.length) return;
     const blocs = plan.blocs.filter((_, i) => i !== plan.actif);
     setPlan({ ...plan, blocs, actif: Math.max(0, Math.min(plan.actif, blocs.length - 1)), ouvert: false });
+  };
+
+  /** L'exercice ouvert est remplacé par `e` pour aujourd'hui : même place, mêmes séries et reps cibles. */
+  const remplacerPar = (e: Exercice) => {
+    setRemplacer(false);
+    if (!bloc || faites.length || e.id === bloc.exerciceId) return;
+    const origine = plan.remplaces?.[bloc.id] ?? bloc.exerciceId;
+    const remplaces = { ...plan.remplaces };
+    if (e.id === origine) delete remplaces[bloc.id];
+    else remplaces[bloc.id] = origine;
+    setEdition(undefined);
+    setPlan({
+      ...plan,
+      remplaces,
+      blocs: plan.blocs.map((b, i) => (i === plan.actif ? { ...b, exerciceId: e.id, varianteId: undefined, explosif: undefined } : b)),
+      versionAuto: plan.versionAuto?.filter((id) => id !== bloc.id),
+      echauffement: plan.echauffement?.blocId === bloc.id ? undefined : plan.echauffement,
+      echauffementPasse: plan.echauffementPasse?.filter((id) => id !== bloc.id),
+    });
+  };
+  // Couleur de la séance type sur la racine de l'écran (halo et accents du thème, fil dynamisme).
+  const couleurSeance = hexCouleur(modele?.couleur);
+  const styleSeance = couleurSeance ? `--c-seance: ${couleurSeance}` : undefined;
+  const origineRemplacee = bloc ? plan.remplaces?.[bloc.id] : undefined;
+  const blocDansModele = !!bloc && !!modele && modele.blocs.some((b) => b.id === bloc.id);
+  /** « Garder dans la séance type » : le remplaçant prend la place de l'exercice dans la séance type aussi. */
+  const garderRemplacement = async () => {
+    if (!bloc || !modele) return;
+    await db.modeles.put({ ...modele, blocs: modele.blocs.map((b) => (b.id === bloc.id ? { ...b, exerciceId: bloc.exerciceId, varianteId: undefined, explosif: undefined } : b)), modifieLe: maintenant() });
+    const remplaces = { ...plan.remplaces };
+    delete remplaces[bloc.id];
+    setPlan({ ...plan, remplaces });
+    setGarde(bloc.id);
   };
 
   const valider = async (e?: Event) => {
@@ -506,6 +565,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const echauffementEnCours = !!etapesEchauf && saisie?.type === 'echauffement' && !travailFaites.length && nbEchauf < etapesEchauf.length;
 
   if (choix) return <ChoixExercice onChoix={ajouterExercice} onAnnuler={() => setChoix(false)} />;
+  if (remplacer === 'chercher') return <ChoixExercice titre={`Remplacer ${nom(plan.actif)}`} onChoix={remplacerPar} onAnnuler={() => setRemplacer('feuille')} />;
 
   const titre = modele?.nom ?? 'Séance libre';
   const reglageAffiche = saisie?.reglagesMachine ?? exercice?.reglagesMachine;
@@ -543,7 +603,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
       return b.repsCibles ? `${b.seriesCibles} séries de ${cibleSansUnite(b.repsCibles)} ${uniteCible(exercices.get(b.exerciceId)?.enSecondes)}` : `${b.seriesCibles} séries`;
     };
     return (
-      <section class="sc sc-active sc-vue-liste">
+      <section class="sc sc-active sc-vue-liste" style={styleSeance}>
         {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
         <div class="sc-entete">
           <h2 class="sc-titre-seance">{titre}</h2>
@@ -679,8 +739,19 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const restantsApres = grps.length - nbGroupesFaits;
 
   return (
-    <section class="sc sc-active">
+    <section class="sc sc-active" style={styleSeance}>
       {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
+      {remplacer === 'feuille' && exerciceBrut && (
+        <FeuilleRemplacer
+          cible={exerciceBrut}
+          exclus={new Set(plan.blocs.map((b) => b.exerciceId))}
+          reps={plageDuBloc(bloc!, !!exerciceBrut.enSecondes)?.min ?? 8}
+          poidsCorporelKg={poidsCorps}
+          onChoix={remplacerPar}
+          onChercher={() => setRemplacer('chercher')}
+          onFermer={() => setRemplacer(false)}
+        />
+      )}
       <div class="sc-entete sc-entete-exo">
         <button type="button" class="sc-retour-liste" onClick={() => versListe()}>
           <Icone nom="retour" />
@@ -726,7 +797,36 @@ function SeanceActive({ seance }: { seance: Seance }) {
                 }}
               />
             )}
-            <div class="sc-nom-exo">{nom(plan.actif)}</div>
+            <div class="sc-titre-exo">
+              <div class="sc-nom-exo">{nom(plan.actif)}</div>
+              {/* Machine prise, matériel absent : un autre exercice pour les mêmes muscles, sans retirer puis ajouter (demande de Romain). */}
+              {!faites.length && grp.length === 1 && exerciceBrut && (
+                <button type="button" class="sc-remplacer" onClick={() => setRemplacer('feuille')} aria-label={`Remplacer ${nom(plan.actif)} par un autre exercice`}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 7h13l-3-3M20 17H7l3 3" />
+                  </svg>
+                  Remplacer
+                </button>
+              )}
+            </div>
+            {garde === bloc?.id && modele && (
+              <p class="sc-remplace-note" role="status">
+                <b>{nom(plan.actif)}</b> est maintenant dans ta séance type {modele.nom}.
+              </p>
+            )}
+            {origineRemplacee && (
+              <p class="sc-remplace-note" role="status">
+                Remplace <b>{exercices.get(origineRemplacee)?.nom ?? 'l’exercice prévu'}</b> pour aujourd’hui.
+                {blocDansModele && modele ? (
+                  <>
+                    {' '}Ta séance type ne change pas.{' '}
+                    <button type="button" class="sc-lien sc-lien-inline" onClick={garderRemplacement}>
+                      Garder dans la séance type
+                    </button>
+                  </>
+                ) : null}
+              </p>
+            )}
             {versions && exerciceBrut && (
               <ChoixVersion
                 exercice={exerciceBrut}
