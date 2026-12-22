@@ -88,16 +88,20 @@
 .ex-titre-fiche h1 { margin: 0; }
 
 /* Édition repliée : la fiche sert d'abord à noter et consulter. */
-.ex-modifier { border: 1px solid var(--c-trait); border-radius: 16px; background: var(--c-surface); }
-.ex-modifier > summary {
+.ex-modifier, .ex-noter { border: 1px solid var(--c-trait); border-radius: 16px; background: var(--c-surface); }
+.ex-modifier > summary, .ex-noter > summary {
   display: grid; gap: 2px; padding: var(--e-4, 16px); cursor: pointer; list-style: none; min-height: 48px;
   font-family: var(--f-titre); font-weight: 800; text-transform: uppercase; font-size: var(--t-md);
 }
-.ex-modifier > summary::-webkit-details-marker { display: none; }
-.ex-modifier > summary::after { content: '›'; position: absolute; right: var(--e-4, 16px); top: 50%; margin-top: -14px; font-size: 24px; line-height: 28px; color: var(--c-attenue); }
-.ex-modifier > summary { position: relative; padding-right: 40px; }
-.ex-modifier[open] > summary::after { transform: rotate(90deg); }
-.ex-modifier > summary .ui-attenue { font-family: var(--f-texte); font-weight: 400; text-transform: none; font-size: var(--t-sm); }
+.ex-noter > summary::-webkit-details-marker, .ex-modifier > summary::-webkit-details-marker { display: none; }
+.ex-noter > summary::after, .ex-modifier > summary::after { content: '›'; position: absolute; right: var(--e-4, 16px); top: 50%; margin-top: -14px; font-size: 24px; line-height: 28px; color: var(--c-attenue); }
+.ex-noter > summary, .ex-modifier > summary { position: relative; padding-right: 40px; }
+.ex-noter[open] > summary::after, .ex-modifier[open] > summary::after { transform: rotate(90deg); }
+.ex-noter > summary .ui-attenue, .ex-modifier > summary .ui-attenue { font-family: var(--f-texte); font-weight: 400; text-transform: none; font-size: var(--t-sm); }
 .ex-modifier > .ui-pile { padding: 0 var(--e-4, 16px) var(--e-4, 16px); }
 .ex-aide-masquer { margin: 0; font-size: var(--t-sm); }
 .ex-intro { margin: 0; font-size: var(--t-sm); }
+
+/* « Noter une perf » replié sous la progression : la carte s'ouvre à l'intérieur, sans double cadre. */
+.ex-noter > .ui-carte { border: 0; background: none; }
+.ex-noter > summary { color: var(--c-action); }

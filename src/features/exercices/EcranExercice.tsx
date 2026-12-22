@@ -57,6 +57,13 @@ function FicheExercice({ id }: { id: string }) {
 
   const ex = donnees?.exercice;
   const prog = useDonneesProgression();
+  // Pratiqué avant l'ouverture de la fiche : figé pour la visite, pour que « Noter une perf » ne saute pas
+  // sous la courbe juste après la première perf notée (son bouton « Annuler » doit rester sous le doigt).
+  const [dejaFait, setDejaFait] = useState<boolean>();
+  useEffect(() => {
+    if (prog && dejaFait === undefined) setDejaFait(prog.series.some((s) => s.exerciceId === id && s.type !== 'echauffement'));
+  }, [prog, id]);
+  useEffect(() => setDejaFait(undefined), [id]);
   const liens = useRequete(liensCatalogue);
   const catId = ex && liens ? idCatalogue(ex, liens) : undefined;
   const urlPhoto = useMemo(() => (ex?.photo ? URL.createObjectURL(ex.photo) : undefined), [ex?.photo]);
@@ -117,9 +124,30 @@ function FicheExercice({ id }: { id: string }) {
         </Carte>
       )}
 
-      {!nouveau && prog && <SaisieRapide exercice={ex!} variantes={donnees!.variantes} d={prog} />}
-      {!nouveau && prog && <CarteObjectif exercice={ex!} d={prog} />}
-      {!nouveau && prog && <FicheProgression exerciceId={id} donnees={prog} />}
+      {/* Déjà pratiqué : la fiche commence par la progression (chiffre clé, courbe), « Noter une perf » est replié
+          juste en dessous (maquette validée par Romain). Jamais pratiqué : « Noter une perf » d'abord, il n'y a rien à voir. */}
+      {!nouveau && prog && dejaFait === false && <SaisieRapide exercice={ex!} variantes={donnees!.variantes} d={prog} />}
+      {!nouveau && prog && dejaFait === false && <CarteObjectif exercice={ex!} d={prog} />}
+      {!nouveau && prog && (
+        <FicheProgression
+          exerciceId={id}
+          donnees={prog}
+          apresHero={
+            dejaFait ? (
+              <>
+                <CarteObjectif exercice={ex!} d={prog} />
+                <details class="ex-noter">
+                  <summary>
+                    <span>Noter une perf sans séance</span>
+                    <span class="ui-attenue">Des séries faites sans lancer de séance</span>
+                  </summary>
+                  <SaisieRapide exercice={ex!} variantes={donnees!.variantes} d={prog} />
+                </details>
+              </>
+            ) : undefined
+          }
+        />
+      )}
 
       {catId && (
         <a class="ex-images" href={lien(`/exercices/cat:${catId}`)} aria-label="Images et explications">

@@ -1,5 +1,6 @@
 // Courbe, records et historique d'un exercice. Propriétaire : 05-progression.
 // Réutilisable par 03 dans la fiche exercice : <FicheProgression exerciceId={id} />.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useCompteur } from '../../anim';
 import { Aide, Carte, ElementListe, Liste, Medaille, Onglets, Puce } from '../../ui';
@@ -32,6 +33,8 @@ import { epley, repsCible } from '../objectifs/calculs';
 import { hauteurCourte, hauteurMax, hauteurTexte } from '../../core/hauteur';
 import { nomStandard, nomVersion } from '../../core/variantes';
 import { HauteursSeries } from '../seance/HauteursSeries';
+import { pasCharge } from '../seance/logique';
+import { plageDuBloc, proposer, resumeProposition, seancesPrecedentes } from '../seance/progressionCharge';
 import './progression.css';
 
 type MesureSecondaire = 'charge_max' | 'volume';
@@ -82,14 +85,22 @@ function PuceEvolution({ evo, format }: { evo: Evolution | null; format: (v: num
   );
 }
 
-export function FicheProgression({ exerciceId, donnees }: { exerciceId: Id; donnees?: DonneesProgression }) {
+/** Historique : les dernières séances d'abord, le reste sous « Tout voir ». */
+const HISTO_COURT = 5;
+
+/**
+ * `apresHero` : contenu de la fiche exercice placé juste sous le chiffre clé et les tuiles
+ * (objectif, « Noter une perf »), pour que la fiche commence par la progression (maquette validée par Romain).
+ */
+export function FicheProgression({ exerciceId, donnees, apresHero }: { exerciceId: Id; donnees?: DonneesProgression; apresHero?: ComponentChildren }) {
   const charge = useDonneesProgression();
   const d = donnees ?? charge;
   if (!d) return null;
-  return <Fiche exerciceId={exerciceId} d={d} />;
+  return <Fiche exerciceId={exerciceId} d={d} apresHero={apresHero} />;
 }
 
-function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
+function Fiche({ exerciceId, d, apresHero }: { exerciceId: Id; d: DonneesProgression; apresHero?: ComponentChildren }) {
+  const [toutHisto, setToutHisto] = useState(false);
   const [choixMesure, setMesure] = useState<MesureSecondaire>('charge_max');
   const seriesEx = useMemo(() => d.series.filter((s) => s.exerciceId === exerciceId), [d, exerciceId]);
   // Exercice tenu (gainage, dead hang…) : une seule mesure, la plus longue tenue de chaque séance.
@@ -206,6 +217,20 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
   const maintenant = new Date();
   const debutMoisIso = new Date(maintenant.getFullYear(), maintenant.getMonth(), 1).toISOString();
 
+  // La prochaine fois : charge proposée par la même règle qu'en séance (sans cible : règle de la séance libre).
+  const exo = d.exercices.get(exerciceId);
+  const prochaine = useRequete(async () => {
+    if (!exo) return null;
+    const hist = await seancesPrecedentes(exerciceId, undefined, options.length > 0 ? varianteCle : undefined, 6);
+    const poidsCorps = [...d.seances].reverse().find((x) => x.contexte.poidsCorporelKg)?.contexte.poidsCorporelKg;
+    // Cible de la séance type où il a été fait en dernier (même proposition qu'en séance), sinon règle de la séance libre.
+    const derniereSeance = d.seancesParId.get(hist[0]?.[0]?.seanceId ?? '');
+    const modele = derniereSeance?.modeleId ? await db.modeles.get(derniereSeance.modeleId) : undefined;
+    const bloc = modele?.blocs.find((b) => b.exerciceId === exerciceId);
+    return proposer({ historique: hist, plage: bloc ? plageDuBloc(bloc, !!exo.enSecondes) : undefined, nbSeries: bloc?.seriesCibles, mode: hist[0]?.[0]?.modeCharge ?? exo.modeCharge, pas: pasCharge(exo.equipement), enSecondes: !!exo.enSecondes, poidsCorporelKg: poidsCorps });
+  }, [exerciceId, varianteCle, seriesEx.length]);
+  const derniere = points.at(-1);
+
   if (seriesEx.filter((s) => s.type !== 'echauffement').length === 0) {
     return <Carte titre="Progression"><p class="ui-attenue">Aucune série enregistrée pour cet exercice.</p></Carte>;
   }
@@ -222,6 +247,7 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
         </div>
       )}
 
+      <div class="fiche-hero">
       {tenu ? (
         <Carte>
           <div class="ui-ligne-entre">
@@ -281,6 +307,47 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
           </p>
         </Carte>
       )}
+      </div>
+
+      {prochaine && (
+        <div class="fiche-prochaine">
+          <span class="ui-surtitre">La prochaine fois</span>
+          <span class="fiche-prochaine-val ui-chiffre">{resumeProposition(prochaine)}</span>
+          <span class="ui-attenue fiche-prochaine-raison">{prochaine.raison}</span>
+        </div>
+      )}
+
+      <div class="fiche-tuiles">
+        {recs?.chargeMax ? (
+          <div class="fiche-tuile record">
+            <span class="ui-attenue">Plus lourd <Aide mot="pr" /></span>
+            <span class="ui-chiffre fiche-tuile-val">{kg(recs.chargeMax.valeur)}</span>
+            <span class="ui-attenue">{recs.chargeMax.reps ? `× ${recs.chargeMax.reps} · ` : ''}{dateCourte(recs.chargeMax.date)}</span>
+          </div>
+        ) : recs?.dureeMax ? (
+          <div class="fiche-tuile record">
+            <span class="ui-attenue">Plus longue tenue</span>
+            <span class="ui-chiffre fiche-tuile-val">{fmtDuree(recs.dureeMax.valeur)}</span>
+            <span class="ui-attenue">{dateCourte(recs.dureeMax.date)}</span>
+          </div>
+        ) : null}
+        {derniere && (
+          <div class="fiche-tuile">
+            <span class="ui-attenue">Dernière fois</span>
+            <span class="ui-chiffre fiche-tuile-val">{tenu ? fmtDuree(derniere.dureeMax ?? 0) : derniere.series[0]?.modeCharge === 'sans_charge' ? `${Math.max(...derniere.series.map((x) => x.reps))} reps` : libelleCharge(derniere.series.reduce((m, x) => ((x.chargeKg ?? 0) > (m.chargeKg ?? 0) ? x : m)))}</span>
+            <span class="ui-attenue">{tenu ? derniere.series.map((x) => x.dureeSec ?? 0).join('-') + ' s' : derniere.series.map((x) => x.reps).join('-')} · {dateCourte(derniere.date)}</span>
+          </div>
+        )}
+        {!tenu && forceMax && (
+          <div class="fiche-tuile">
+            <span class="ui-attenue">Force max <Aide mot="forceEstimee" /></span>
+            <span class="ui-chiffre fiche-tuile-val">{kg(forceMax.force!)}</span>
+            <span class="ui-attenue">{dateCourte(forceMax.date)}</span>
+          </div>
+        )}
+      </div>
+
+      {apresHero}
 
       {!tenu && (
         <details class="prog-details">
@@ -305,7 +372,8 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
 
       {recs && (
         <>
-          <span class="ui-surtitre">Records</span>
+          <details class="prog-details">
+          <summary>Tous les records</summary>
           <Liste label="Records de l'exercice">
             {recs.chargeMax && <ElementListe debut={<span class="anim-zoom prog-medaille"><Medaille /></span>} titre={<>{NOM_TYPE_RECORD.charge_max} <Aide mot="pr" /></>} detail={`${recs.chargeMax.reps ? `soulevé pour ${pluriel(recs.chargeMax.reps, 'rep')} · ` : ''}${dateLongue(recs.chargeMax.date)}`} fin={<span class="ui-chiffre prog-val">{kg(recs.chargeMax.valeur)}</span>} />}
             {forceMax && <ElementListe debut={<span class="anim-zoom prog-medaille"><Medaille /></span>} titre={<>Force estimée max <Aide mot="forceEstimee" /></>} detail={`${libelleSerie(forceMax.meilleure!)} · ${dateLongue(forceMax.date)}`} fin={<span class="ui-chiffre prog-val">{kg(forceMax.force!)}</span>} />}
@@ -313,6 +381,7 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
             {hauteurRecord != null && <ElementListe debut={<span class="anim-zoom prog-medaille"><Medaille /></span>} titre={<>Barre la plus haute <Aide mot="hauteurBarre" /></>} detail={dateLongue(points.find((p) => p.series.some((x) => x.hauteur === hauteurRecord))!.date)} fin={<span class="prog-val">{hauteurTexte(hauteurRecord)}</span>} />}
             {recs.volumeSeance && <ElementListe debut={<span class="anim-zoom prog-medaille"><Medaille /></span>} titre={NOM_TYPE_RECORD.volume_seance} detail={dateLongue(recs.volumeSeance.date)} fin={<span class="ui-chiffre prog-val">{nombre(recs.volumeSeance.valeur)} kg</span>} />}
           </Liste>
+          </details>
           {recs.dureeACharge.length > 1 && (
             <details class="prog-details">
               <summary>Meilleures tenues par charge</summary>
@@ -340,9 +409,16 @@ function Fiche({ exerciceId, d }: { exerciceId: Id; d: DonneesProgression }) {
         </>
       )}
 
-      <span class="ui-surtitre">Historique</span>
+      <div class="ui-ligne-entre">
+        <span class="ui-surtitre">Historique</span>
+        {points.length > HISTO_COURT && (
+          <button type="button" class="fiche-tout-voir" aria-expanded={toutHisto} onClick={() => setToutHisto(!toutHisto)}>
+            {toutHisto ? 'Voir moins' : `Tout voir (${points.length})`}
+          </button>
+        )}
+      </div>
       <Liste label="Historique de l'exercice">
-        {[...points].reverse().map((p) => {
+        {[...points].reverse().slice(0, toutHisto ? undefined : HISTO_COURT).map((p) => {
           const s = d.seancesParId.get(p.seanceId);
           const temp = s?.contexte?.temperatureC;
           const charges = [...new Set(p.series.map((x) => x.chargeKg ?? 0))];

@@ -9,6 +9,14 @@ export interface Nouveaute {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    numero: 29,
+    date: '2026-12-22',
+    points: [
+      'La fiche d’un exercice commence par ta force et sa courbe. Juste en dessous : ce qui t’attend la prochaine fois, puis ta charge la plus lourde, ta dernière fois et ta force max.',
+      '« Noter une perf » est replié sous la courbe quand tu as déjà fait l’exercice. Les 5 dernières séances de l’historique s’affichent, et « Tout voir » montre le reste.',
+    ],
+  },
+  {
     numero: 28,
     date: '2026-12-22',
     points: [

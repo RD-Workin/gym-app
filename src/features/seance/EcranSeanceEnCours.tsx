@@ -20,7 +20,7 @@ import { chargerHistoriqueHabitudes, origineDe, refaireSeance } from '../modeles
 import { seancesHabituelles } from '../modeles/habitudes';
 import { SeancesHabituelles } from '../modeles/SeancesHabituelles';
 import { Pastille } from '../modeles/Pastille';
-import { initiales, parRang } from '../modeles/rangement';
+import { hexCouleur, initiales, parRang } from '../modeles/rangement';
 import { ChoixExercice } from './ChoixExercice';
 import { FeuilleRemplacer } from './Remplacer';
 import { Chrono } from './Chrono';
@@ -433,6 +433,9 @@ function SeanceActive({ seance }: { seance: Seance }) {
       echauffementPasse: plan.echauffementPasse?.filter((id) => id !== bloc.id),
     });
   };
+  // Couleur de la séance type sur la racine de l'écran (halo et accents du thème, fil dynamisme).
+  const couleurSeance = hexCouleur(modele?.couleur);
+  const styleSeance = couleurSeance ? `--c-seance: ${couleurSeance}` : undefined;
   const origineRemplacee = bloc ? plan.remplaces?.[bloc.id] : undefined;
   const blocDansModele = !!bloc && !!modele && modele.blocs.some((b) => b.id === bloc.id);
   /** « Garder dans la séance type » : le remplaçant prend la place de l'exercice dans la séance type aussi. */
@@ -579,7 +582,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
       return b.repsCibles ? `${b.seriesCibles} séries de ${cibleSansUnite(b.repsCibles)} ${uniteCible(exercices.get(b.exerciceId)?.enSecondes)}` : `${b.seriesCibles} séries`;
     };
     return (
-      <section class="sc sc-active sc-vue-liste">
+      <section class="sc sc-active sc-vue-liste" style={styleSeance}>
         {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
         <div class="sc-entete">
           <h2 class="sc-titre-seance">{titre}</h2>
@@ -715,7 +718,7 @@ function SeanceActive({ seance }: { seance: Seance }) {
   const restantsApres = grps.length - nbGroupesFaits;
 
   return (
-    <section class="sc sc-active">
+    <section class="sc sc-active" style={styleSeance}>
       {toast && <ToastRecord texte={toast} onFin={() => setToast(undefined)} />}
       {remplacer === 'feuille' && exerciceBrut && (
         <FeuilleRemplacer
